@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+
+allowBuilds:
+  esbuild: true
+overrides:
+  minimatch: 10.2.5

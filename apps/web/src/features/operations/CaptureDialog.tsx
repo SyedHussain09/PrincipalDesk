@@ -1,0 +1,115 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Clock3, X } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { Button } from "@nizamhq/ui";
+import type { OperationsRecord } from "@nizamhq/data";
+
+const captureSchema = z.object({
+  staffId: z.string().min(1, "Select a staff member."),
+  eventType: z.enum(["check_in", "check_out"]),
+  occurredAt: z.string().min(1, "Select the event time."),
+  reason: z.string().min(8, "Provide a short operational reason.").max(240)
+});
+
+export type CaptureValues = z.infer<typeof captureSchema>;
+
+export function CaptureDialog({
+  open,
+  staff,
+  busy,
+  onOpenChange,
+  onSubmit
+}: {
+  open: boolean;
+  staff: OperationsRecord[];
+  busy: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (values: CaptureValues) => Promise<void>;
+}) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors }
+  } = useForm<CaptureValues>({
+    resolver: zodResolver(captureSchema),
+    defaultValues: {
+      staffId: staff[0]?.id ?? "",
+      eventType: "check_in",
+      occurredAt: "",
+      reason: ""
+    }
+  });
+
+  return (
+    <Dialog.Root onOpenChange={onOpenChange} open={open}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="dialog-overlay" />
+        <Dialog.Content className="dialog-content">
+          <div className="dialog-heading">
+            <span className="icon-frame">
+              <Clock3 size={19} aria-hidden="true" />
+            </span>
+            <div>
+              <Dialog.Title>Record attendance event</Dialog.Title>
+              <Dialog.Description>
+                Manual capture is append-only and will trigger a deterministic recalculation.
+              </Dialog.Description>
+            </div>
+            <Dialog.Close className="icon-button" aria-label="Close">
+              <X size={18} />
+            </Dialog.Close>
+          </div>
+          <form className="operations-form" onSubmit={handleSubmit(onSubmit)}>
+            <label>
+              Staff member
+              <select {...register("staffId")}>
+                {staff.map((record) => (
+                  <option key={record.id} value={record.id}>
+                    {record.title}
+                  </option>
+                ))}
+              </select>
+              {errors.staffId ? (
+                <small className="field-error">{errors.staffId.message}</small>
+              ) : null}
+            </label>
+            <div className="form-grid">
+              <label>
+                Event
+                <select {...register("eventType")}>
+                  <option value="check_in">Check in</option>
+                  <option value="check_out">Check out</option>
+                </select>
+              </label>
+              <label>
+                Local time
+                <input type="datetime-local" {...register("occurredAt")} />
+              </label>
+            </div>
+            <label>
+              Reason
+              <textarea
+                placeholder="Example: Authorized correction after written evidence"
+                rows={3}
+                {...register("reason")}
+              />
+              {errors.reason ? (
+                <small className="field-error">{errors.reason.message}</small>
+              ) : null}
+            </label>
+            <div className="dialog-actions">
+              <Dialog.Close asChild>
+                <Button variant="secondary">Cancel</Button>
+              </Dialog.Close>
+              <Button disabled={busy} type="submit">
+                {busy ? "Recording…" : "Record event"}
+              </Button>
+            </div>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

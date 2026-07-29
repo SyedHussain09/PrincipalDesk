@@ -1,0 +1,16 @@
+{
+  "name": "@nizamhq/tauri",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build:native": "tauri build",
+    "dev": "tauri dev",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build",
+    "validate": "node ../../scripts/validate-tauri-config.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.11.4"
+  }
+}

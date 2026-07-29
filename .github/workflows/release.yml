@@ -1,0 +1,32 @@
+name: Release validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semver release version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Confirm requested version matches package
+        run: test "$(node -p "require('./package.json').version")" = "${{ inputs.version }}"
+
+  # Production deployment and signed Tauri publishing are intentionally separate
+  # protected-environment jobs once provider IDs and signing identities are configured.

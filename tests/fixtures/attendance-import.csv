@@ -1,0 +1,3 @@
+staff_code,occurred_at,event_type,source_reference
+HLN-001,2026-07-30T08:30:00+05:00,check_in,fixture-row-1
+HLN-001,2026-07-30T16:02:00+05:00,check_out,fixture-row-2
