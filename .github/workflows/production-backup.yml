@@ -58,7 +58,9 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.76.3
+          # Keep the recovery target aligned with the managed platform's Auth
+          # schema (including custom OAuth provider metadata).
+          version: 2.111.0
 
       - uses: pnpm/action-setup@v4
         with:
