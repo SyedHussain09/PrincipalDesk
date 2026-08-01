@@ -39,6 +39,7 @@
   for = "/manifest.webmanifest"
   [headers.values]
     Cache-Control = "no-cache"
+    Content-Type = "application/manifest+json; charset=utf-8"
 
 [[headers]]
   for = "/releases/*.json"
