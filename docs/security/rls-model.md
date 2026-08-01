@@ -16,4 +16,6 @@ Functions are `security definer` only when a transaction needs authority beyond 
 
 Storage buckets are private. Object names start with `{tenant_id}/`; policies parse that prefix and require both tenant access and the bucket-specific capability. Signed URLs are short-lived and never persisted in audit payloads.
 
-The pgTAP suite assumes Tenant A, probes Tenant B direct IDs/queries/RPCs/Storage prefix, and verifies zero access. A release also tests Realtime, Edge, and export paths against a running staging environment.
+The pgTAP suite assumes Tenant A, probes Tenant B direct IDs/queries/RPCs/Storage prefix, and
+verifies zero access. Before customer activation, a controlled fictional production organization
+also verifies Realtime, Edge, signed-URL, and export paths.

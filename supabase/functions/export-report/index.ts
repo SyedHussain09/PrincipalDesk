@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.9";
 import { z } from "npm:zod@4.4.3";
+import { readSupabasePublishableKey } from "../_shared/env.ts";
 import { corsHeaders, errorResponse, jsonResponse } from "../_shared/http.ts";
 
 const requestSchema = z.object({
@@ -33,7 +34,7 @@ Deno.serve(async (request) => {
   if (!parsed.success) return errorResponse("invalid_export_request", 422, requestId);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const anonKey = readSupabasePublishableKey();
   if (!url || !anonKey) return errorResponse("service_not_configured", 503, requestId);
   const client = createClient(url, anonKey, {
     global: { headers: { Authorization: authorization, "x-request-id": requestId } },

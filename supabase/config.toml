@@ -1,4 +1,4 @@
-project_id = "nizamhq"
+project_id = "principaldesk"
 
 [api]
 enabled = true
@@ -33,21 +33,55 @@ file_size_limit = "20MiB"
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:5173"
-additional_redirect_urls = ["http://localhost:5173", "http://127.0.0.1:5173/accept-invite"]
+site_url = "https://principaldesk.netlify.app"
+additional_redirect_urls = [
+  "https://principaldesk.netlify.app/accept-invite",
+  "https://principaldesk.netlify.app/forgot-password?mode=update",
+  "http://localhost:5173",
+  "http://localhost:5173/forgot-password?mode=update",
+  "http://127.0.0.1:5173/accept-invite",
+  "http://127.0.0.1:5173/forgot-password?mode=update"
+]
 jwt_expiry = 3600
 enable_signup = false
 enable_anonymous_sign_ins = false
+minimum_password_length = 12
+password_requirements = "lower_upper_letters_digits_symbols"
 
 [auth.email]
-enable_signup = false
+# Keep global sign-up disabled while allowing invited users to authenticate
+# and recover their existing accounts through the email provider.
+enable_signup = true
 double_confirm_changes = true
 enable_confirmations = true
+secure_password_change = true
+max_frequency = "1m"
+otp_length = 8
+otp_expiry = 900
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
 
 [edge_runtime]
 enabled = true
 policy = "per_worker"
 inspector_port = 8083
+
+[functions.attendance-ingest]
+verify_jwt = false
+
+[functions.export-report]
+verify_jwt = false
+
+[functions.invite-tenant-owner]
+verify_jwt = false
+
+[functions.notification-dispatch]
+verify_jwt = false
 
 [analytics]
 enabled = false

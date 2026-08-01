@@ -1,4 +1,4 @@
--- NizamHQ platform, identity, and access foundation.
+-- PrincipalDesk platform, identity, and access foundation.
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists citext with schema extensions;
 

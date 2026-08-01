@@ -1,6 +1,6 @@
 # Product brief
 
-NizamHQ is a configurable, multi-tenant staff-operations product for schools, colleges, academies, and education networks. Its promise is simple: daily staff operations under control.
+PrincipalDesk is a configurable, multi-tenant staff-operations product for schools, colleges, academies, and education networks. Its promise is simple: daily staff operations under control.
 
 The primary outcome is management confidence. A leader opening Today should understand attendance, unresolved decisions, and payroll readiness without reconciling spreadsheets or visiting several screens. The product therefore prioritizes exceptions and evidence instead of maximizing dashboards.
 

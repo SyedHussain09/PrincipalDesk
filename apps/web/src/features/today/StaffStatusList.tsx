@@ -79,7 +79,7 @@ export function StaffStatusList({ staff }: { staff: StaffTodayStatus[] }) {
                   {person.exceptionCount}
                 </span>
               ) : (
-                <span className="quiet-dash">—</span>
+                <span className="quiet-dash">None</span>
               )}
             </span>
             <span className="row-arrow" role="cell">

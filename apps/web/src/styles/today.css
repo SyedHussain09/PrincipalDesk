@@ -95,6 +95,179 @@
   letter-spacing: -0.04em;
 }
 
+.command-deck {
+  background: #103d34;
+  border: 1px solid #0b342d;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  color: white;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(280px, 1.15fr) minmax(260px, 0.9fr) minmax(300px, 1.1fr);
+  margin-top: 22px;
+  overflow: hidden;
+  padding: 22px;
+  position: relative;
+}
+
+.command-deck::after {
+  border: 1px solid rgb(244 217 151 / 0.24);
+  border-radius: 50%;
+  content: "";
+  height: 150px;
+  pointer-events: none;
+  position: absolute;
+  right: -94px;
+  top: -94px;
+  width: 150px;
+}
+
+.command-deck__intro {
+  align-items: flex-start;
+  display: flex;
+  gap: 13px;
+  min-width: 0;
+}
+
+.command-deck__seal {
+  align-items: center;
+  background: rgb(255 255 255 / 0.09);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 11px;
+  color: #f4d997;
+  display: flex;
+  flex: 0 0 auto;
+  height: 43px;
+  justify-content: center;
+  width: 43px;
+}
+
+.command-deck__kicker {
+  color: #f4d997;
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 780;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+}
+
+.command-deck__intro h2 {
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+  margin-top: 4px;
+}
+
+.command-deck__intro p {
+  color: rgb(255 255 255 / 0.58);
+  font-size: 0.69rem;
+  line-height: 1.5;
+  margin-top: 5px;
+  max-width: 420px;
+}
+
+.command-deck__signals {
+  border-inline: 1px solid rgb(255 255 255 / 0.11);
+  display: grid;
+  gap: 14px;
+  padding-inline: 22px;
+}
+
+.command-signal {
+  display: grid;
+  gap: 6px;
+}
+
+.command-signal > div {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+}
+
+.command-signal span,
+.command-signal small {
+  color: rgb(255 255 255 / 0.62);
+  font-size: 0.63rem;
+}
+
+.command-signal strong {
+  font-size: 0.78rem;
+}
+
+.command-signal__track {
+  background: rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  display: block;
+  height: 4px;
+  overflow: hidden;
+}
+
+.command-signal__track > span {
+  background: #75d0b7;
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+
+.command-signal--brass .command-signal__track > span {
+  background: #e4bd67;
+}
+
+.command-deck__actions {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.command-deck__actions a {
+  align-items: center;
+  background: rgb(255 255 255 / 0.075);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: auto 1fr auto;
+  min-width: 0;
+  padding: 11px;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.command-deck__actions a:hover {
+  background: rgb(255 255 255 / 0.12);
+  border-color: rgb(244 217 151 / 0.28);
+  transform: translateY(-1px);
+}
+
+.command-deck__actions a > svg:first-child {
+  color: #f4d997;
+}
+
+.command-deck__actions a > svg:last-child {
+  color: rgb(255 255 255 / 0.42);
+}
+
+.command-deck__actions a > span {
+  display: grid;
+  min-width: 0;
+}
+
+.command-deck__actions strong {
+  font-size: 0.67rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-deck__actions small {
+  color: #c8d5d2;
+  font-size: 0.57rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .today-layout {
   align-items: start;
   display: grid;
@@ -356,7 +529,7 @@ html[dir="rtl"] .staff-table__head {
 }
 
 .quiet-dash {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-soft);
 }
 
 .row-arrow {
@@ -547,6 +720,14 @@ html[dir="rtl"] .staff-table__head {
 }
 
 @media (max-width: 1180px) {
+  .command-deck {
+    grid-template-columns: minmax(280px, 1fr) minmax(260px, 0.9fr);
+  }
+
+  .command-deck__actions {
+    grid-column: 1 / -1;
+  }
+
   .today-layout {
     grid-template-columns: 1fr;
   }
@@ -597,6 +778,28 @@ html[dir="rtl"] .staff-table__head {
 
   .summary-item strong {
     font-size: 1.25rem;
+  }
+
+  .command-deck {
+    gap: 19px;
+    grid-template-columns: 1fr;
+    margin-inline: -2px;
+    padding: 18px;
+  }
+
+  .command-deck__signals {
+    border-inline: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.11);
+    padding: 18px 0 0;
+  }
+
+  .command-deck__actions {
+    grid-column: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .command-deck__actions a {
+    min-height: 52px;
   }
 
   .attention-card__top {
@@ -705,6 +908,11 @@ html[dir="rtl"] .staff-table__head {
 
   .summary-strip {
     margin-inline: -13px;
+  }
+
+  .command-deck {
+    border-radius: 14px;
+    margin-inline: 0;
   }
 
   .attention-card__top,

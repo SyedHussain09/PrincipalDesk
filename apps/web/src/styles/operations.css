@@ -113,6 +113,7 @@
   grid-template-columns: repeat(4, 1fr);
   margin-top: 20px;
   overflow: hidden;
+  box-shadow: var(--shadow-xs);
 }
 
 .operations-metrics article {
@@ -192,6 +193,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 
 .operations-list {
@@ -895,6 +897,456 @@
   text-align: center;
 }
 
+.module-workspace {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  margin-top: 20px;
+  overflow: hidden;
+  padding: 21px;
+}
+
+.module-workspace--compact {
+  align-items: end;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(300px, 1fr) minmax(180px, 0.35fr) auto;
+}
+
+.module-workspace__heading {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto 1fr auto;
+}
+
+.module-workspace__heading h2 {
+  font-size: 1.02rem;
+  margin-top: 3px;
+}
+
+.module-workspace__heading p {
+  color: var(--color-ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  margin-top: 4px;
+}
+
+.module-inline-field {
+  display: grid;
+  font-size: 0.7rem;
+  font-weight: 680;
+  gap: 6px;
+}
+
+.module-inline-field input {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 0 10px;
+}
+
+.contract-card-grid,
+.report-card-grid,
+.settings-card-grid,
+.shift-grid,
+.preference-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.contract-card-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contract-card {
+  align-items: center;
+  background: #fbfcfa;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  color: var(--color-ink);
+  display: grid;
+  gap: 10px;
+  grid-template-columns: auto 1fr auto auto;
+  min-height: 70px;
+  padding: 12px 13px;
+  text-align: start;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.contract-card:hover,
+.contract-card.is-selected {
+  background: var(--color-primary-soft);
+  border-color: #b7d8cf;
+}
+
+.contract-card.is-selected {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.contract-card__icon {
+  align-items: center;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-primary);
+  display: flex;
+  height: 38px;
+  justify-content: center;
+  width: 38px;
+}
+
+.contract-card > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+}
+
+.contract-card strong {
+  font-size: 0.76rem;
+}
+
+.contract-card small {
+  color: var(--color-ink-soft);
+  font-size: 0.64rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contract-card > svg {
+  color: var(--color-ink-faint);
+}
+
+.proposal-review {
+  align-items: center;
+  background: #fbfcfa;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(210px, 0.8fr) minmax(300px, 1.2fr) auto;
+  margin-top: 20px;
+  padding: 18px;
+}
+
+.proposal-review__amount {
+  display: grid;
+  gap: 4px;
+}
+
+.proposal-review__amount small,
+.proposal-review__amount span {
+  color: var(--color-ink-soft);
+  font-size: 0.67rem;
+}
+
+.proposal-review__amount strong {
+  color: var(--color-primary-dark);
+  font-size: 1.35rem;
+  letter-spacing: -0.035em;
+}
+
+.proposal-review dl {
+  border-inline: 1px solid var(--color-border);
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline: 22px;
+}
+
+.proposal-review dl > div {
+  align-items: center;
+  display: flex;
+  font-size: 0.69rem;
+  gap: 20px;
+  justify-content: space-between;
+}
+
+.proposal-review dt {
+  color: var(--color-ink-soft);
+}
+
+.proposal-review dd {
+  font-weight: 680;
+  margin: 0;
+  text-align: end;
+}
+
+.module-action-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.payment-register {
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.payment-register > div {
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto 1fr auto auto;
+  min-height: 72px;
+  padding: 12px 14px;
+}
+
+.payment-register > div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.payment-register > div > svg {
+  color: var(--color-brass);
+}
+
+.payment-register > div > span {
+  display: grid;
+}
+
+.payment-register strong {
+  font-size: 0.77rem;
+}
+
+.payment-register small {
+  color: var(--color-ink-soft);
+  font-size: 0.65rem;
+}
+
+.report-card-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.report-card-grid article {
+  align-items: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  display: grid;
+  gap: 11px;
+  grid-template-columns: auto 1fr;
+  padding: 17px;
+}
+
+.report-card-grid article > svg {
+  color: var(--color-primary);
+}
+
+.report-card-grid article > div {
+  min-height: 56px;
+}
+
+.report-card-grid strong {
+  font-size: 0.76rem;
+}
+
+.report-card-grid p {
+  color: var(--color-ink-soft);
+  font-size: 0.66rem;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+
+.report-card-grid .button {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.shift-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.shift-grid article {
+  align-items: center;
+  background: #fbfcfa;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  display: grid;
+  gap: 5px 14px;
+  grid-template-columns: 1fr auto;
+  padding: 17px;
+}
+
+.shift-grid article > span {
+  color: var(--color-primary-dark);
+  font-size: 1.05rem;
+  font-weight: 740;
+}
+
+.shift-grid article > small {
+  color: var(--color-ink-soft);
+  font-size: 0.66rem;
+}
+
+.shift-grid .status-badge {
+  grid-column: 2;
+  grid-row: 1 / 4;
+}
+
+.settings-card-grid article {
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  display: grid;
+  gap: 11px;
+  grid-template-columns: auto 1fr auto auto;
+  min-height: 66px;
+  padding: 11px 13px;
+}
+
+.settings-card-grid article > svg {
+  color: var(--color-primary);
+}
+
+.settings-card-grid article > span {
+  display: grid;
+}
+
+.settings-card-grid strong {
+  font-size: 0.76rem;
+}
+
+.settings-card-grid small {
+  color: var(--color-ink-soft);
+  font-size: 0.64rem;
+}
+
+.role-matrix {
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.role-matrix > div {
+  display: grid;
+  font-size: 0.72rem;
+  grid-template-columns: 1.2fr repeat(3, 1fr);
+}
+
+.role-matrix > div:first-child {
+  background: var(--color-surface-muted);
+  color: var(--color-ink-soft);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+}
+
+.role-matrix > div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.role-matrix span,
+.role-matrix strong {
+  padding: 12px 14px;
+}
+
+.role-matrix span + span,
+.role-matrix strong + span {
+  border-inline-start: 1px solid var(--color-border);
+}
+
+.preference-list button {
+  align-items: center;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-ink);
+  display: grid;
+  gap: 12px;
+  grid-template-columns: auto 1fr auto;
+  min-height: 64px;
+  padding: 11px 14px;
+  text-align: start;
+}
+
+.preference-list button > svg {
+  color: var(--color-primary);
+}
+
+.preference-list button > span:nth-child(2) {
+  display: grid;
+}
+
+.preference-list strong {
+  font-size: 0.76rem;
+}
+
+.preference-list small {
+  color: var(--color-ink-soft);
+  font-size: 0.64rem;
+}
+
+.preference-switch {
+  background: #d0d5dd;
+  border-radius: 999px;
+  display: block;
+  height: 22px;
+  padding: 3px;
+  transition: background-color 140ms ease;
+  width: 38px;
+}
+
+.preference-switch > span {
+  background: white;
+  border-radius: 50%;
+  box-shadow: var(--shadow-xs);
+  display: block;
+  height: 16px;
+  transition: transform 140ms ease;
+  width: 16px;
+}
+
+.preference-switch.is-on {
+  background: var(--color-primary);
+}
+
+.preference-switch.is-on > span {
+  transform: translateX(16px);
+}
+
+html[dir="rtl"] .preference-switch.is-on > span {
+  transform: translateX(-16px);
+}
+
+.billing-summary,
+.profile-summary {
+  background: #fbfcfa;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, 1fr) auto;
+  margin-top: 20px;
+  padding: 17px;
+}
+
+.billing-summary > div,
+.profile-summary > div {
+  display: grid;
+  gap: 3px;
+}
+
+.billing-summary small,
+.profile-summary small {
+  color: var(--color-ink-soft);
+  font-size: 0.63rem;
+}
+
+.billing-summary strong,
+.profile-summary strong {
+  font-size: 0.72rem;
+}
+
+.profile-summary {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -945,6 +1397,29 @@
 
   .kiosk-copy {
     grid-column: 1 / -1;
+  }
+
+  .contract-card-grid,
+  .report-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .proposal-review {
+    grid-template-columns: 1fr;
+  }
+
+  .proposal-review dl {
+    border-block: 1px solid var(--color-border);
+    border-inline: 0;
+    padding: 16px 0;
+  }
+
+  .billing-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .billing-summary .button {
+    width: 100%;
   }
 }
 
@@ -1018,6 +1493,45 @@
   .setup-checklist > div:nth-child(2) {
     grid-template-columns: 1fr;
   }
+
+  .module-workspace--compact {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .module-workspace__heading {
+    align-items: flex-start;
+  }
+
+  .contract-card-grid,
+  .shift-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .payment-register > div,
+  .settings-card-grid article {
+    align-items: start;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .payment-register .button,
+  .settings-card-grid .button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .role-matrix {
+    overflow-x: auto;
+  }
+
+  .role-matrix > div {
+    min-width: 620px;
+  }
+
+  .billing-summary,
+  .profile-summary {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1058,5 +1572,31 @@
 
   .dialog-actions .button {
     width: 100%;
+  }
+
+  .module-workspace {
+    padding: 17px;
+  }
+
+  .module-workspace__heading {
+    grid-template-columns: auto 1fr;
+  }
+
+  .module-workspace__heading > .status-badge {
+    grid-column: 1 / -1;
+  }
+
+  .contract-card {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .contract-card > .status-badge {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .contract-card > svg {
+    grid-column: 3;
+    grid-row: 1;
   }
 }

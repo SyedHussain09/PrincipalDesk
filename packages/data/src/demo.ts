@@ -6,15 +6,15 @@ export const pilotTenantId = "10000000-0000-4000-8000-000000000001";
 export const pilotBranchId = "20000000-0000-4000-8000-000000000001";
 
 export const pilotBranches: BranchOption[] = [
-  { id: pilotBranchId, name: "Gulberg Campus", code: "GLB" },
-  { id: "20000000-0000-4000-8000-000000000002", name: "Johar Town Campus", code: "JTC" }
+  { id: pilotBranchId, name: "Arooj Campus", code: "ARO-01" },
+  { id: "20000000-0000-4000-8000-000000000002", name: "Fatima Campus", code: "FAT-02" }
 ];
 
 export const pilotContext: AuthenticatedContext = {
   userId: "30000000-0000-4000-8000-000000000001",
-  email: "principal@nizamhq.local",
-  fullName: "Amina Rahman",
-  isPlatformAdmin: false,
+  email: "principal@principaldesk.local",
+  fullName: "Arooj Fatima",
+  isPlatformAdmin: true,
   memberships: [
     {
       id: "40000000-0000-4000-8000-000000000001",
@@ -49,8 +49,8 @@ export const pilotContext: AuthenticatedContext = {
 const pilotStaff: StaffTodayStatus[] = [
   {
     id: "50000000-0000-4000-8000-000000000001",
-    fullName: "Maryam Sadiq",
-    staffCode: "GLB-014",
+    fullName: "Falak Iftikhar",
+    staffCode: "ARO-014",
     roleLabel: "Mathematics",
     status: "missing_check_in",
     firstCheckIn: null,
@@ -60,8 +60,8 @@ const pilotStaff: StaffTodayStatus[] = [
   },
   {
     id: "50000000-0000-4000-8000-000000000002",
-    fullName: "Hamza Farooq",
-    staffCode: "GLB-008",
+    fullName: "Syed Hussain",
+    staffCode: "ARO-008",
     roleLabel: "Academic coordination",
     status: "present",
     firstCheckIn: "2026-07-30T03:27:00.000Z",
@@ -71,8 +71,8 @@ const pilotStaff: StaffTodayStatus[] = [
   },
   {
     id: "50000000-0000-4000-8000-000000000003",
-    fullName: "Noor Fatima",
-    staffCode: "GLB-021",
+    fullName: "Ayesha",
+    staffCode: "ARO-021",
     roleLabel: "English",
     status: "late_within_grace",
     firstCheckIn: "2026-07-30T03:36:00.000Z",
@@ -82,8 +82,8 @@ const pilotStaff: StaffTodayStatus[] = [
   },
   {
     id: "50000000-0000-4000-8000-000000000004",
-    fullName: "Bilal Qureshi",
-    staffCode: "GLB-006",
+    fullName: "Ali",
+    staffCode: "ARO-006",
     roleLabel: "Administration",
     status: "present",
     firstCheckIn: "2026-07-30T03:18:00.000Z",
@@ -93,8 +93,8 @@ const pilotStaff: StaffTodayStatus[] = [
   },
   {
     id: "50000000-0000-4000-8000-000000000005",
-    fullName: "Meher Khan",
-    staffCode: "GLB-017",
+    fullName: "Abdullah",
+    staffCode: "ARO-017",
     roleLabel: "Science",
     status: "on_leave",
     firstCheckIn: null,
@@ -104,8 +104,8 @@ const pilotStaff: StaffTodayStatus[] = [
   },
   {
     id: "50000000-0000-4000-8000-000000000006",
-    fullName: "Usman Tariq",
-    staffCode: "GLB-024",
+    fullName: "Fatima",
+    staffCode: "ARO-024",
     roleLabel: "Facilities",
     status: "late_beyond_grace",
     firstCheckIn: "2026-07-30T03:52:00.000Z",
@@ -115,8 +115,8 @@ const pilotStaff: StaffTodayStatus[] = [
   },
   {
     id: "50000000-0000-4000-8000-000000000007",
-    fullName: "Sana Iqbal",
-    staffCode: "GLB-011",
+    fullName: "Arooj",
+    staffCode: "ARO-011",
     roleLabel: "Early years",
     status: "present",
     firstCheckIn: "2026-07-30T03:21:00.000Z",
@@ -143,7 +143,7 @@ export function getPilotTodayWorkspace(): TodayWorkspace {
       title: "Missing check-in may hold payroll",
       explanation:
         "This attendance case affects a prepared payroll period, so it is prioritized before routine exceptions.",
-      staffName: "Maryam Sadiq",
+      staffName: "Falak Iftikhar",
       localDate: "2026-07-30",
       state: "awaiting_manager",
       payrollImpacting: true
@@ -153,7 +153,7 @@ export function getPilotTodayWorkspace(): TodayWorkspace {
       kind: "leave_begins_today",
       title: "Leave begins today",
       explanation: "The leave request starts today and needs a decision before attendance closes.",
-      staffName: "Hira Ahmed",
+      staffName: "Abdullah",
       localDate: "2026-07-30",
       state: "awaiting_manager",
       payrollImpacting: false
@@ -163,7 +163,7 @@ export function getPilotTodayWorkspace(): TodayWorkspace {
       kind: "correction_request",
       title: "Checkout correction requested",
       explanation: "A staff member supplied evidence for yesterday's missing checkout.",
-      staffName: "Saad Malik",
+      staffName: "Syed Hussain",
       localDate: "2026-07-29",
       state: "awaiting_manager",
       payrollImpacting: false

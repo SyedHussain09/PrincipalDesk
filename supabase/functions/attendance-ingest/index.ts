@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.9";
 import { z } from "npm:zod@4.4.3";
+import { readSupabasePublishableKey, readSupabaseSecretKey } from "../_shared/env.ts";
 import { corsHeaders, errorResponse, jsonResponse } from "../_shared/http.ts";
 
 const payloadSchema = z.object({
@@ -31,7 +32,7 @@ Deno.serve(async (request) => {
   if (!parsed.success) return errorResponse("invalid_attendance_event", 422, requestId);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const anonKey = readSupabasePublishableKey();
   if (!url || !anonKey) return errorResponse("service_not_configured", 503, requestId);
 
   const payload = parsed.data;
@@ -39,7 +40,7 @@ Deno.serve(async (request) => {
   const deviceToken = request.headers.get("x-device-token");
   let client;
   if (payload.source === "external_device") {
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const serviceKey = readSupabaseSecretKey();
     if (!serviceKey || !deviceToken || !payload.connectionId) {
       return errorResponse("device_authentication_required", 401, requestId);
     }

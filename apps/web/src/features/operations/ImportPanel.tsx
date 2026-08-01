@@ -4,29 +4,62 @@ import { Button } from "@nizamhq/ui";
 
 type PreviewRow = { row: number; values: string[]; valid: boolean };
 
-function downloadTemplate() {
-  const content =
-    "staff_code,occurred_at,event_type,source_reference\nHLN-001,2026-07-30T08:30:00+05:00,check_in,device-row-1\n";
-  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+type ImportKind = "attendance" | "staff";
+
+const importCopy = {
+  attendance: {
+    title: "Validate attendance events before writing",
+    description:
+      "Upload a CSV, review normalized timestamps and row-level errors, then explicitly confirm.",
+    selectLabel: "Select attendance CSV",
+    filename: "principaldesk-attendance-import-template.csv",
+    template:
+      "staff_code,occurred_at,event_type,source_reference\nHLN-001,2026-07-30T08:30:00+05:00,check_in,device-row-1\n",
+    requiredColumns: 4,
+    success:
+      "Attendance rows are staged with idempotency keys. A configured Supabase project will process them server-side."
+  },
+  staff: {
+    title: "Validate staff records before creating profiles",
+    description:
+      "Check staff codes, work contacts, designations and salary fields before any record is created.",
+    selectLabel: "Select staff CSV",
+    filename: "principaldesk-staff-import-template.csv",
+    template:
+      "staff_code,full_name,work_email,branch_code,designation,joined_on,base_salary_pkr\nHLN-025,Ayesha Fatima,ayesha.fatima@example.invalid,ARO-01,Teacher,2026-08-01,90000\n",
+    requiredColumns: 7,
+    success:
+      "Staff rows are staged for an authorized import. Existing staff codes will be checked again before creation."
+  }
+} as const;
+
+function downloadTemplate(kind: ImportKind) {
+  const config = importCopy[kind];
+  const url = URL.createObjectURL(new Blob([config.template], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "nizamhq-attendance-import-template.csv";
+  anchor.download = config.filename;
   anchor.click();
   URL.revokeObjectURL(url);
 }
 
-export function ImportPanel() {
+export function ImportPanel({ kind = "attendance" }: { kind?: ImportKind }) {
   const input = useRef<HTMLInputElement>(null);
   const [filename, setFilename] = useState<string | null>(null);
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [confirmed, setConfirmed] = useState(false);
+  const config = importCopy[kind];
 
   async function readFile(file: File) {
     const text = await file.text();
     const lines = text.split(/\r?\n/).filter(Boolean);
     const preview = lines.slice(1, 11).map((line, index) => {
       const values = line.split(",").map((value) => value.trim());
-      return { row: index + 2, values, valid: values.length >= 4 && values.every(Boolean) };
+      return {
+        row: index + 2,
+        values,
+        valid: values.length >= config.requiredColumns && values.every(Boolean)
+      };
     });
     setFilename(file.name);
     setRows(preview);
@@ -41,12 +74,10 @@ export function ImportPanel() {
         </span>
         <div>
           <span className="eyebrow">Idempotent import</span>
-          <h2 id="import-title">Validate before writing</h2>
-          <p>
-            Upload a CSV, review normalized values and row-level errors, then explicitly confirm.
-          </p>
+          <h2 id="import-title">{config.title}</h2>
+          <p>{config.description}</p>
         </div>
-        <Button onClick={downloadTemplate} variant="secondary">
+        <Button onClick={() => downloadTemplate(kind)} variant="secondary">
           <Download size={16} /> Download template
         </Button>
       </div>
@@ -63,7 +94,7 @@ export function ImportPanel() {
       {!filename ? (
         <button className="import-dropzone" onClick={() => input.current?.click()} type="button">
           <UploadCloud size={24} />
-          <strong>Select attendance CSV</strong>
+          <strong>{config.selectLabel}</strong>
           <span>CSV only · up to 20 MB · no biometric data</span>
         </button>
       ) : (
@@ -102,8 +133,7 @@ export function ImportPanel() {
           </div>
           {confirmed ? (
             <p className="inline-success" role="status">
-              Rows are staged with an idempotency key. A configured Supabase project will process
-              them server-side.
+              {config.success}
             </p>
           ) : null}
         </div>

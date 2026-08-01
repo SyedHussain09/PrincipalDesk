@@ -1,6 +1,6 @@
 # System architecture
 
-NizamHQ is a pnpm monorepo with a shared React application delivered as web/PWA and embedded by Tauri 2. Supabase provides Auth, PostgreSQL, PostgREST, Storage, Realtime, Edge Functions, and scheduled jobs.
+PrincipalDesk is a pnpm monorepo with a shared React application delivered as web/PWA and embedded by Tauri 2. Supabase provides Auth, PostgreSQL, PostgREST, Storage, Realtime, Edge Functions, and scheduled jobs.
 
 ## Boundaries
 
@@ -23,4 +23,7 @@ The shell and local attendance queue tolerate short network interruptions. The a
 
 ## Environments
 
-Local, staging, and production use separate Supabase projects and storage. Production data is never copied into staging. Database migrations are forward-only artifacts; recovery relies on backups and documented corrective migrations rather than destructive history editing.
+Local validation uses fictional data and production uses one Supabase project and Storage
+environment. Production data is never copied locally. Database migrations are forward-only
+artifacts; recovery relies on backups and documented corrective migrations rather than destructive
+history editing.

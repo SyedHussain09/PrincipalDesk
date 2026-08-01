@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimal capabilities for the NizamHQ application shell.",
+  "description": "Minimal capabilities for the PrincipalDesk application shell.",
   "windows": ["main"],
   "permissions": ["core:default"]
 }

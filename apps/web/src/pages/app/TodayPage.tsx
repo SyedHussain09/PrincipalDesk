@@ -3,6 +3,7 @@ import { LoadingScreen } from "../../components/LoadingScreen";
 import { AttentionCard } from "../../features/today/AttentionCard";
 import { AttentionPanel } from "../../features/today/AttentionPanel";
 import { PayrollReadinessCard } from "../../features/today/PayrollReadinessCard";
+import { PrincipalCommandDeck } from "../../features/today/PrincipalCommandDeck";
 import { StaffStatusList } from "../../features/today/StaffStatusList";
 import { SummaryStrip } from "../../features/today/SummaryStrip";
 import { TodayHeader } from "../../features/today/TodayHeader";
@@ -20,6 +21,11 @@ export default function TodayPage() {
         lastUpdatedAt={today.data.summary.lastUpdatedAt}
       />
       <SummaryStrip summary={today.data.summary} />
+      <PrincipalCommandDeck
+        attentionCount={today.data.attention.length}
+        payroll={today.data.payroll}
+        summary={today.data.summary}
+      />
       <div className="today-layout">
         <div className="today-primary">
           <AttentionCard items={today.data.attention} />

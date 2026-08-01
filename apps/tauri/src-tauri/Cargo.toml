@@ -1,8 +1,8 @@
 [package]
 name = "nizamhq"
-version = "0.1.0"
-description = "NizamHQ managed desktop and mobile shell"
-authors = ["NizamHQ"]
+version = "1.0.0"
+description = "PrincipalDesk managed desktop and mobile shell"
+authors = ["PrincipalDesk"]
 license = "Proprietary"
 repository = ""
 edition = "2021"

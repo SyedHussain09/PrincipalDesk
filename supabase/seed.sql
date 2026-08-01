@@ -1,4 +1,4 @@
--- Fictional local-development dataset. Password for seeded users: NizamHQ!Local2026
+-- Fictional local-development dataset. Password for seeded users: PrincipalDesk!Local2026
 -- Never copy these credentials or records to staging/production.
 set session_replication_role = replica;
 
@@ -7,16 +7,16 @@ insert into auth.users (
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 ) values
   ('00000000-0000-0000-0000-000000000000','30000000-0000-4000-8000-000000000001','authenticated','authenticated',
-   'principal.a@nizamhq.local', extensions.crypt('NizamHQ!Local2026', extensions.gen_salt('bf')), now(),
-   '{"provider":"email","providers":["email"]}', '{"full_name":"Amina Rahman"}', now(), now()),
+   'principal.a@principaldesk.local', extensions.crypt('PrincipalDesk!Local2026', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Arooj Fatima"}', now(), now()),
   ('00000000-0000-0000-0000-000000000000','30000000-0000-4000-8000-000000000002','authenticated','authenticated',
-   'payroll.a@nizamhq.local', extensions.crypt('NizamHQ!Local2026', extensions.gen_salt('bf')), now(),
-   '{"provider":"email","providers":["email"]}', '{"full_name":"Faris Mahmood"}', now(), now()),
+   'payroll.a@principaldesk.local', extensions.crypt('PrincipalDesk!Local2026', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Syed Hussain"}', now(), now()),
   ('00000000-0000-0000-0000-000000000000','30000000-0000-4000-8000-000000000003','authenticated','authenticated',
-   'staff.a@nizamhq.local', extensions.crypt('NizamHQ!Local2026', extensions.gen_salt('bf')), now(),
-   '{"provider":"email","providers":["email"]}', '{"full_name":"Maryam Sadiq"}', now(), now()),
+   'staff.a@principaldesk.local', extensions.crypt('PrincipalDesk!Local2026', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Falak Iftikhar"}', now(), now()),
   ('00000000-0000-0000-0000-000000000000','30000000-0000-4000-8000-000000000004','authenticated','authenticated',
-   'owner.b@nizamhq.local', extensions.crypt('NizamHQ!Local2026', extensions.gen_salt('bf')), now(),
+   'owner.b@principaldesk.local', extensions.crypt('PrincipalDesk!Local2026', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}', '{"full_name":"Sara Nadeem"}', now(), now())
 on conflict (id) do nothing;
 
@@ -25,32 +25,63 @@ insert into auth.identities (
 )
 select user_id, user_id, email, jsonb_build_object('sub', user_id, 'email', email), 'email', now(), now(), now()
 from (values
-  ('30000000-0000-4000-8000-000000000001'::uuid, 'principal.a@nizamhq.local'),
-  ('30000000-0000-4000-8000-000000000002'::uuid, 'payroll.a@nizamhq.local'),
-  ('30000000-0000-4000-8000-000000000003'::uuid, 'staff.a@nizamhq.local'),
-  ('30000000-0000-4000-8000-000000000004'::uuid, 'owner.b@nizamhq.local')
+  ('30000000-0000-4000-8000-000000000001'::uuid, 'principal.a@principaldesk.local'),
+  ('30000000-0000-4000-8000-000000000002'::uuid, 'payroll.a@principaldesk.local'),
+  ('30000000-0000-4000-8000-000000000003'::uuid, 'staff.a@principaldesk.local'),
+  ('30000000-0000-4000-8000-000000000004'::uuid, 'owner.b@principaldesk.local')
 ) identities(user_id, email)
 on conflict (provider, provider_id) do nothing;
 
 insert into public.profiles (id, full_name, display_name) values
-  ('30000000-0000-4000-8000-000000000001','Amina Rahman','Amina'),
-  ('30000000-0000-4000-8000-000000000002','Faris Mahmood','Faris'),
-  ('30000000-0000-4000-8000-000000000003','Maryam Sadiq','Maryam'),
+  ('30000000-0000-4000-8000-000000000001','Arooj Fatima','Arooj'),
+  ('30000000-0000-4000-8000-000000000002','Syed Hussain','Hussain'),
+  ('30000000-0000-4000-8000-000000000003','Falak Iftikhar','Falak'),
   ('30000000-0000-4000-8000-000000000004','Sara Nadeem','Sara')
 on conflict (id) do update set full_name = excluded.full_name, display_name = excluded.display_name;
 
 insert into public.plans (id, code, name, description, price_paisa, billing_interval, is_public) values
-  ('90000000-0000-4000-8000-000000000001','FOUNDATION','Foundation','Core staff operations for one campus',2500000,'month',true),
-  ('90000000-0000-4000-8000-000000000002','NETWORK','Network','Multi-campus operations, payroll, and device bridge',6500000,'month',true)
-on conflict (id) do nothing;
+  ('90000000-0000-4000-8000-000000000001','ESSENTIAL-MONTHLY','Essential Monthly','Private monthly plan for one organization campus',0,'month',false),
+  ('90000000-0000-4000-8000-000000000002','NETWORK-MONTHLY','Network Monthly','Private monthly multi-campus operations plan',0,'month',false),
+  ('90000000-0000-4000-8000-000000000003','NETWORK-YEARLY','Network Yearly','Private yearly multi-campus operations plan',0,'year',false)
+on conflict (id) do update set
+  code = excluded.code,
+  name = excluded.name,
+  description = excluded.description,
+  price_paisa = excluded.price_paisa,
+  billing_interval = excluded.billing_interval,
+  is_public = excluded.is_public,
+  is_active = true;
 
 insert into public.plan_entitlements (plan_id, entitlement_key, limit_value) values
   ('90000000-0000-4000-8000-000000000001','branches',1),
   ('90000000-0000-4000-8000-000000000001','active_staff',75),
   ('90000000-0000-4000-8000-000000000001','device_bridge',0),
+  ('90000000-0000-4000-8000-000000000001','module.attendance',null),
+  ('90000000-0000-4000-8000-000000000001','module.leave',null),
+  ('90000000-0000-4000-8000-000000000001','module.calendar',null),
+  ('90000000-0000-4000-8000-000000000001','module.people',null),
+  ('90000000-0000-4000-8000-000000000001','module.payroll',null),
+  ('90000000-0000-4000-8000-000000000001','module.reports',null),
   ('90000000-0000-4000-8000-000000000002','branches',10),
   ('90000000-0000-4000-8000-000000000002','active_staff',1000),
-  ('90000000-0000-4000-8000-000000000002','device_bridge',10)
+  ('90000000-0000-4000-8000-000000000002','device_bridge',10),
+  ('90000000-0000-4000-8000-000000000002','module.attendance',null),
+  ('90000000-0000-4000-8000-000000000002','module.leave',null),
+  ('90000000-0000-4000-8000-000000000002','module.calendar',null),
+  ('90000000-0000-4000-8000-000000000002','module.people',null),
+  ('90000000-0000-4000-8000-000000000002','module.payroll',null),
+  ('90000000-0000-4000-8000-000000000002','module.reports',null),
+  ('90000000-0000-4000-8000-000000000002','module.audit',null),
+  ('90000000-0000-4000-8000-000000000003','branches',10),
+  ('90000000-0000-4000-8000-000000000003','active_staff',1000),
+  ('90000000-0000-4000-8000-000000000003','device_bridge',10),
+  ('90000000-0000-4000-8000-000000000003','module.attendance',null),
+  ('90000000-0000-4000-8000-000000000003','module.leave',null),
+  ('90000000-0000-4000-8000-000000000003','module.calendar',null),
+  ('90000000-0000-4000-8000-000000000003','module.people',null),
+  ('90000000-0000-4000-8000-000000000003','module.payroll',null),
+  ('90000000-0000-4000-8000-000000000003','module.reports',null),
+  ('90000000-0000-4000-8000-000000000003','module.audit',null)
 on conflict do nothing;
 
 insert into public.tenants (id, slug, legal_name, display_name, status, onboarding_state) values
@@ -69,8 +100,8 @@ insert into public.subscriptions (id, tenant_id, plan_id, state, starts_on, rene
 on conflict (id) do nothing;
 
 insert into public.branches (id, tenant_id, code, name, latitude, longitude, geofence_radius_m) values
-  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','GLB','Gulberg Campus',31.520370,74.358749,180),
-  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','JTC','Johar Town Campus',31.469693,74.272846,220),
+  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','ARO-01','Arooj Campus',null,null,180),
+  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','FAT-02','Fatima Campus',null,null,220),
   ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002','CGA','Main Campus',33.684420,73.047884,150)
 on conflict (id) do nothing;
 
@@ -134,10 +165,10 @@ on conflict (id) do nothing;
 with fictional_names as (
   select row_number() over () as number, full_name
   from unnest(array[
-    'Maryam Sadiq','Hamza Farooq','Noor Fatima','Bilal Qureshi','Meher Khan','Usman Tariq',
-    'Sana Iqbal','Hira Ahmed','Saad Malik','Areeba Younas','Omar Khalid','Alina Shah',
-    'Daniyal Akram','Imaan Raza','Zain Hussain','Mahnoor Aslam','Sameer Baig','Rida Javed',
-    'Talha Sheikh','Anaya Siddiqui','Rayan Ahmed','Ayla Saleem','Hassan Mir','Eshal Noor'
+    'Falak Iftikhar','Syed Hussain','Ayesha','Ali','Abdullah','Fatima',
+    'Arooj','Syed Hussain','Ayesha Khan','Arooj Iftikhar','Ali Raza','Fatima Shah',
+    'Abdullah Hussain','Ayesha Noor','Syed Ali','Falak Fatima','Hussain Raza','Arooj Javed',
+    'Ali Sheikh','Ayesha Siddiqui','Abdullah Ahmed','Fatima Saleem','Syed Hussain','Falak Noor'
   ]) full_name
 )
 insert into public.staff (

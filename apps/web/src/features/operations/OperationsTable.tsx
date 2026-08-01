@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import {
   createColumnHelper,
   flexRender,
@@ -33,6 +33,7 @@ export function OperationsTable({
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const deferredFilter = useDeferredValue(globalFilter);
   const columns = useMemo(
     () => [
       columnHelper.accessor("title", {
@@ -74,7 +75,7 @@ export function OperationsTable({
   const table = useReactTable({
     data: records,
     columns,
-    state: { sorting, globalFilter },
+    state: { sorting, globalFilter: deferredFilter },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
     getCoreRowModel: getCoreRowModel(),

@@ -8,7 +8,7 @@ Supporting capabilities include authentication, tenant selection, branches, role
 
 ## Explicitly excluded
 
-Student information, admissions, enrollment, timetables for learners, curriculum, examinations, grading, learning content, fees, parent communication, transport routing, library, hostel, procurement, accounting general ledger, and money movement are excluded. Integration adapters may link to other systems without turning NizamHQ into them.
+Student information, admissions, enrollment, timetables for learners, curriculum, examinations, grading, learning content, fees, parent communication, transport routing, library, hostel, procurement, accounting general ledger, and money movement are excluded. Integration adapters may link to other systems without turning PrincipalDesk into them.
 
 ## Offline boundary
 

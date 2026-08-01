@@ -1,6 +1,6 @@
-# NizamHQ
+# PrincipalDesk
 
-NizamHQ is a multi-tenant staff operations and payroll-control product for education-sector leaders. It answers three daily questions quickly: who is present, what needs attention, and whether payroll is ready and explainable.
+PrincipalDesk is a multi-tenant staff operations and payroll-control product for education-sector leaders. It answers three daily questions quickly: who is present, what needs attention, and whether payroll is ready and explainable.
 
 The product contains exactly seven operational modules:
 
@@ -34,15 +34,15 @@ PostgreSQL is the authority for attendance derivation and payroll calculation. R
 
 ## Repository
 
-- `apps/web` — shared React application and PWA
-- `apps/tauri` — Tauri 2 Windows and Android shell
-- `packages/domain` — deterministic attendance, payroll, and priority rules
-- `packages/data` — validated repositories, Supabase adapters, and IndexedDB queue
-- `packages/ui` — accessible design-system primitives
-- `supabase` — migrations, functions, seed, RLS, Storage, Realtime, and SQL tests
-- `services/device-bridge-python` — optional scoped timestamp bridge
-- `tests/e2e` — Playwright workflows and axe accessibility checks
-- `docs` — product, architecture, security, deployment, operations, and ADRs
+- `apps/web`: shared React application and PWA
+- `apps/tauri`: Tauri 2 Windows and Android shell
+- `packages/domain`: deterministic attendance, payroll, and priority rules
+- `packages/data`: validated repositories, Supabase adapters, and IndexedDB queue
+- `packages/ui`: accessible design-system primitives
+- `supabase`: migrations, functions, seed, RLS, Storage, Realtime, and SQL tests
+- `services/device-bridge-python`: optional scoped timestamp bridge
+- `tests/e2e`: Playwright workflows and axe accessibility checks
+- `docs`: product, architecture, security, deployment, operations, and ADRs
 
 ## Prerequisites
 
@@ -66,12 +66,12 @@ pnpm dev
 
 Open `http://127.0.0.1:5173`. With no live credentials, local development exposes an explicitly labelled guided pilot. It is isolated from production mode and still exercises application state, validation, calculations, routing, and controls.
 
-Seeded local accounts use the password `NizamHQ!Local2026`:
+Seeded local accounts use the password `PrincipalDesk!Local2026`:
 
-- `principal.a@nizamhq.local`
-- `payroll.a@nizamhq.local`
-- `staff.a@nizamhq.local`
-- `owner.b@nizamhq.local`
+- `principal.a@principaldesk.local`
+- `payroll.a@principaldesk.local`
+- `staff.a@principaldesk.local`
+- `owner.b@principaldesk.local`
 
 Never reuse these credentials outside local development.
 
@@ -137,7 +137,10 @@ netlify deploy --dir apps/web/dist
 netlify deploy --prod --dir apps/web/dist
 ```
 
-`netlify.toml` supplies the monorepo build, SPA fallback, content security policy, security headers, and immutable asset caching. Configure production Supabase values in the Netlify environment and use a distinct staging project.
+`netlify.toml` supplies the monorepo build, SPA fallback, content security policy, security headers,
+and immutable asset caching. Configure production Supabase values in the Netlify environment.
+PrincipalDesk uses local automated checks and a controlled fictional-data verification before
+customer activation.
 
 ## Tauri
 
@@ -154,10 +157,10 @@ Unsigned development artifacts are not commercial releases. Windows and Android 
 
 ```bash
 python -m pip install -e "services/device-bridge-python[dev]"
-nizamhq-device-bridge --config bridge-config.json --queue device-queue.sqlite3
+principaldesk-device-bridge --config bridge-config.json --queue device-queue.sqlite3
 ```
 
-Store the scoped connection token in the OS keyring under service `nizamhq-device-bridge` and username equal to the connection UUID. The bridge never receives a service-role credential and never reads or stores biometric templates.
+Store the scoped connection token in the OS keyring under service `principaldesk-device-bridge` and username equal to the connection UUID. The bridge never receives a service-role credential and never reads or stores biometric templates.
 
 ## Troubleshooting
 

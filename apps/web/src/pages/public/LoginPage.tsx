@@ -3,7 +3,8 @@ import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@nizamhq/ui";
-import { productConfig } from "@nizamhq/config";
+import { businessConfig, createWhatsAppUrl, productConfig } from "@nizamhq/config";
+import { BrandMark } from "../../components/BrandMark";
 import { useAuth } from "../../app/providers/AuthProvider";
 
 export function LoginPage({
@@ -14,12 +15,27 @@ export function LoginPage({
   invite?: boolean;
 }) {
   const { t } = useTranslation();
-  const { state, signIn, requestPasswordReset, updatePassword, enterPilot, pilotAvailable } =
-    useAuth();
+  const {
+    state,
+    context,
+    signIn,
+    requestPasswordReset,
+    updatePassword,
+    enterPilot,
+    pilotMode,
+    pilotAvailable
+  } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const inviteErrorParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const inviteLinkExpired =
+    invite &&
+    ["invite_not_found", "otp_expired"].includes(inviteErrorParams.get("error_code") ?? "");
   const updatingPassword =
     recovery && new URLSearchParams(location.search).get("mode") === "update";
+  const acceptingInvite =
+    invite && (state === "authenticated" || state === "mfa_enrollment_required");
+  const choosingPassword = updatingPassword || acceptingInvite;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -27,6 +43,13 @@ export function LoginPage({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const passwordChecks = [
+    { label: "12 or more characters", met: password.length >= 12 },
+    { label: "One lowercase letter", met: /[a-z]/.test(password) },
+    { label: "One uppercase letter", met: /[A-Z]/.test(password) },
+    { label: "One number", met: /[0-9]/.test(password) },
+    { label: "One symbol, such as ! @ # or $", met: /[^A-Za-z0-9\s]/.test(password) }
+  ];
   const locationState: unknown = location.state;
   const from =
     typeof locationState === "object" &&
@@ -34,9 +57,17 @@ export function LoginPage({
     "from" in locationState &&
     typeof locationState.from === "string"
       ? locationState.from
-      : "/app/today";
+      : context?.isPlatformAdmin && !pilotMode
+        ? "/platform/tenants"
+        : "/app/today";
 
-  if (state === "authenticated" && !recovery) return <Navigate replace to={from} />;
+  if (state === "authenticated" && !recovery && !invite) return <Navigate replace to={from} />;
+  if (state === "mfa_enrollment_required" && !recovery && !invite) {
+    return <Navigate replace to="/mfa/enroll" state={{ from }} />;
+  }
+  if (state === "mfa_required" && !recovery && !invite) {
+    return <Navigate replace to="/mfa" state={{ from }} />;
+  }
 
   const submit = async (event: SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
     event.preventDefault();
@@ -44,23 +75,29 @@ export function LoginPage({
     setError(null);
     setNotice(null);
     try {
-      if (updatingPassword) {
-        if (password.length < 12 || password !== confirmation) {
-          throw new Error("password_validation_failed");
-        }
+      if (choosingPassword) {
+        if (passwordChecks.some((check) => !check.met)) throw new Error("password_rules_unmet");
+        if (password !== confirmation) throw new Error("passwords_do_not_match");
         await updatePassword(password);
-        void navigate("/app/today", { replace: true });
+        void navigate("/login", { replace: true });
       } else if (recovery) {
         await requestPasswordReset(email);
         setNotice("If this address is registered, a secure recovery link is on its way.");
       } else {
         await signIn(email, password);
       }
-    } catch {
+    } catch (caught) {
+      const code = caught instanceof Error ? caught.message : "unknown_error";
       setError(
-        recovery
-          ? "We could not complete that recovery step. Check the details and try again."
-          : t("auth.invalid")
+        choosingPassword
+          ? code === "password_rules_unmet" || code === "weak_password"
+            ? "Complete every password requirement shown below."
+            : code === "passwords_do_not_match"
+              ? "The two passwords do not match. Re-enter the confirmation carefully."
+              : "We could not activate the account. Keep this page open and contact PrincipalDesk support."
+          : recovery
+            ? "We could not complete that recovery step. Check the details and try again."
+            : t("auth.invalid")
       );
     } finally {
       setSubmitting(false);
@@ -71,7 +108,7 @@ export function LoginPage({
     <main className="auth-page">
       <section className="auth-panel">
         <Link className="public-brand" to="/">
-          <span className="brand-mark">N</span>
+          <BrandMark />
           <strong>{productConfig.name}</strong>
         </Link>
         <div className="auth-copy">
@@ -79,8 +116,12 @@ export function LoginPage({
             {recovery ? "Account recovery" : invite ? "Secure invitation" : "Institution workspace"}
           </span>
           <h1>
-            {updatingPassword
-              ? "Choose a new password"
+            {inviteLinkExpired
+              ? "This invitation link has expired"
+              : choosingPassword
+              ? acceptingInvite
+                ? "Secure your new account"
+                : "Choose a new password"
               : recovery
                 ? "Reset your password"
                 : invite
@@ -88,8 +129,12 @@ export function LoginPage({
                   : t("auth.welcome")}
           </h1>
           <p>
-            {updatingPassword
-              ? "Use at least 12 characters. Your new password takes effect immediately."
+            {inviteLinkExpired
+              ? "Invitation links are private and single-use. Your administrator account and access remain safe. Ask PrincipalDesk support for a fresh invitation."
+              : choosingPassword
+              ? acceptingInvite
+                ? "Choose at least 12 characters to activate your PrincipalDesk workspace."
+                : "Use at least 12 characters. Your new password takes effect immediately."
               : recovery
                 ? "Enter your work email and we will send the next secure step."
                 : invite
@@ -97,8 +142,28 @@ export function LoginPage({
                   : t("auth.support")}
           </p>
         </div>
-        <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
-          {!updatingPassword ? (
+        {inviteLinkExpired ? (
+          <div className="auth-form invite-expired-card" role="alert">
+            <p>
+              Open only the newest email link. Older invitations stop working as soon as they
+              expire, are used, or are opened by an email security scanner.
+            </p>
+            <Button onClick={() => void navigate("/login")} type="button">
+              Return to secure sign in
+              <ArrowRight size={16} aria-hidden="true" />
+            </Button>
+            <a
+              className="text-link"
+              href={createWhatsAppUrl(businessConfig.whatsapp.supportMessage)}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Contact PrincipalDesk support
+            </a>
+          </div>
+        ) : (
+          <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
+          {!choosingPassword ? (
             <label>
               <span>{t("auth.email")}</span>
               <input
@@ -112,13 +177,14 @@ export function LoginPage({
               />
             </label>
           ) : null}
-          {!recovery || updatingPassword ? (
+          {!recovery || choosingPassword ? (
             <label>
-              <span>{updatingPassword ? "New password" : t("auth.password")}</span>
+              <span>{choosingPassword ? "New password" : t("auth.password")}</span>
               <span className="password-field">
                 <input
-                  autoComplete={updatingPassword ? "new-password" : "current-password"}
-                  minLength={updatingPassword ? 12 : 8}
+                  aria-describedby={choosingPassword ? "password-requirements" : undefined}
+                  autoComplete={choosingPassword ? "new-password" : "current-password"}
+                  minLength={choosingPassword ? 12 : 8}
                   name="password"
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -135,7 +201,21 @@ export function LoginPage({
               </span>
             </label>
           ) : null}
-          {updatingPassword ? (
+          {choosingPassword ? (
+            <ul
+              aria-label="Password requirements"
+              className="password-requirements"
+              id="password-requirements"
+            >
+              {passwordChecks.map((check) => (
+                <li className={check.met ? "is-met" : undefined} key={check.label}>
+                  <span aria-hidden="true">{check.met ? "✓" : "○"}</span>
+                  {check.label}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {choosingPassword ? (
             <label>
               <span>Confirm new password</span>
               <input
@@ -147,6 +227,18 @@ export function LoginPage({
                 type="password"
                 value={confirmation}
               />
+              {confirmation ? (
+                <small
+                  className={
+                    password === confirmation
+                      ? "password-match-status is-met"
+                      : "password-match-status"
+                  }
+                  role="status"
+                >
+                  {password === confirmation ? "✓ Passwords match" : "○ Passwords do not match yet"}
+                </small>
+              ) : null}
             </label>
           ) : null}
           {error ? (
@@ -162,19 +254,22 @@ export function LoginPage({
           <Button disabled={submitting} type="submit">
             {submitting
               ? "Working…"
-              : updatingPassword
-                ? "Save new password"
+              : choosingPassword
+                ? acceptingInvite
+                  ? "Activate account"
+                  : "Save new password"
                 : recovery
                   ? "Send recovery link"
                   : t("auth.signIn")}
             <ArrowRight size={16} aria-hidden="true" />
           </Button>
-          {!recovery ? (
+          {!recovery && !choosingPassword ? (
             <Link className="text-link" to="/forgot-password">
               {t("auth.forgot")}
             </Link>
           ) : null}
-        </form>
+          </form>
+        )}
         {pilotAvailable && !recovery ? (
           <div className="pilot-entry">
             <span>or</span>
@@ -182,6 +277,7 @@ export function LoginPage({
               variant="secondary"
               onClick={() => {
                 enterPilot();
+                void navigate("/app/today", { replace: true });
               }}
             >
               {t("auth.localPilot")}

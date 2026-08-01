@@ -24,3 +24,32 @@ test("principal reviews attendance and generates payroll evidence", async ({ pag
   await page.goto("/app/audit");
   await expect(page.getByRole("heading", { name: "Reports and audit" })).toBeVisible();
 });
+
+test("principal can use the dedicated people, payroll and self-service workspaces", async ({
+  page
+}) => {
+  await enterPilot(page);
+
+  await page.goto("/app/people?view=contracts");
+  await expect(page.getByRole("heading", { name: "Effective staff contracts" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Syed Hussain/ })).toBeVisible();
+  await expect(page.getByText("Hussain Ali", { exact: true })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Imports" }).click();
+  await expect(
+    page.getByRole("region", { name: "Validate staff records before creating profiles" })
+  ).toBeVisible();
+  await expect(page.getByText("Select staff CSV")).toBeVisible();
+
+  await page.goto("/app/payroll?view=adjustments");
+  await page.getByRole("button", { name: "Approve proposal" }).click();
+  await expect(page.getByRole("status")).toContainText("Adjustment approved");
+  await expect(page.getByText("approved", { exact: true })).toBeVisible();
+
+  await page.goto("/me/profile");
+  await expect(page.getByRole("heading", { name: "Arooj Fatima" })).toBeVisible();
+  await page.getByRole("button", { name: "Request correction" }).click();
+  await expect(
+    page.getByRole("region", { name: "Request a missing-punch correction" })
+  ).toBeVisible();
+});

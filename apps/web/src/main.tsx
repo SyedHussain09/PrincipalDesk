@@ -7,12 +7,15 @@ import { localization, setDocumentLocale } from "@nizamhq/localization";
 import { App } from "./app/App";
 import { AuthProvider } from "./app/providers/AuthProvider";
 import { WorkspaceProvider } from "./app/providers/WorkspaceProvider";
+import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/components.css";
 import "./styles/layout.css";
 import "./styles/today.css";
 import "./styles/operations.css";
+import "./styles/platform.css";
+import "./styles/security.css";
 import "./pwa";
 
 setDocumentLocale("en");
@@ -20,9 +23,11 @@ setDocumentLocale("en");
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
+      staleTime: 60_000,
+      gcTime: 10 * 60_000,
       retry: 1,
-      refetchOnWindowFocus: false
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: true
     }
   }
 });
@@ -35,11 +40,13 @@ createRoot(root).render(
     <I18nextProvider i18n={localization}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <AuthProvider>
-            <WorkspaceProvider>
-              <App />
-            </WorkspaceProvider>
-          </AuthProvider>
+          <AppErrorBoundary>
+            <AuthProvider>
+              <WorkspaceProvider>
+                <App />
+              </WorkspaceProvider>
+            </AuthProvider>
+          </AppErrorBoundary>
         </BrowserRouter>
       </QueryClientProvider>
     </I18nextProvider>

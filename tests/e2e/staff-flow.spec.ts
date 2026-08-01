@@ -14,11 +14,10 @@ test("staff self-service correction never exposes management decisions", async (
   await expect(page.getByRole("status")).toContainText("Correction request submitted");
 });
 
-test("tenant principal is denied platform administration", async ({ page }) => {
+test("platform owner pilot can open platform administration", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "Open local guided pilot" }).click();
   await page.goto("/platform/tenants");
-  await expect(
-    page.getByRole("heading", { name: "This workspace is outside your current role." })
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Platform control" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Every organization in one place" })).toBeVisible();
 });

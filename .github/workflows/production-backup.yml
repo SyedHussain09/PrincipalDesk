@@ -1,0 +1,197 @@
+name: Production encrypted backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 01:17 and 13:17 Pakistan Standard Time (UTC+05:00).
+    - cron: "17 8,20 * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: production-encrypted-backup
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: ofvzygmyzxtugapvreij
+  SUPABASE_REGION: ap-south-1
+  SUPABASE_URL: https://ofvzygmyzxtugapvreij.supabase.co
+
+jobs:
+  backup-and-restore-drill:
+    name: Backup and isolated restore drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require production backup secrets
+        shell: bash
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          for value in "$DB_PASSWORD" "$SERVICE_ROLE_KEY" "$ENCRYPTION_PASSPHRASE"; do
+            if [ -z "$value" ]; then
+              echo "A required production backup secret is not configured." >&2
+              exit 1
+            fi
+          done
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.76.3
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install locked operational dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Prepare protected connection and backup directory
+        shell: bash
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          DB_URL="$(python3 -c 'import os, urllib.parse; ref=os.environ["SUPABASE_PROJECT_REF"]; region=os.environ["SUPABASE_REGION"]; password=urllib.parse.quote(os.environ["DB_PASSWORD"], safe=""); print(f"postgresql://postgres.{ref}:{password}@aws-0-{region}.pooler.supabase.com:5432/postgres")')"
+          echo "::add-mask::$DB_URL"
+          echo "SUPABASE_DB_URL=$DB_URL" >> "$GITHUB_ENV"
+          echo "BACKUP_ROOT=$RUNNER_TEMP/principaldesk-production-backup" >> "$GITHUB_ENV"
+          echo "BACKUP_STAMP=$(date -u +'%Y%m%dT%H%M%SZ')" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/principaldesk-production-backup/database"
+          mkdir -p "$RUNNER_TEMP/principaldesk-production-backup/storage"
+
+      - name: Dump roles, schema, data, and migration history
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_ROOT/database/roles.sql" --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_ROOT/database/schema.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_ROOT/database/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_ROOT/database/history_schema.sql" --schema supabase_migrations
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_ROOT/database/history_data.sql" --use-copy --data-only --schema supabase_migrations
+          for file in roles.sql schema.sql data.sql history_schema.sql history_data.sql; do
+            test -s "$BACKUP_ROOT/database/$file"
+          done
+
+      - name: Back up actual Supabase Storage objects
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          STORAGE_BACKUP_DIR: ${{ env.BACKUP_ROOT }}/storage
+        run: node scripts/backup-supabase-storage.mjs
+
+      - name: Verify Storage backup integrity
+        env:
+          STORAGE_BACKUP_DIR: ${{ env.BACKUP_ROOT }}/storage
+        run: node scripts/verify-supabase-storage-backup.mjs
+
+      - name: Start isolated local Supabase recovery target
+        run: supabase start
+
+      - name: Restore database backup into an isolated database
+        shell: bash
+        run: |
+          set -euo pipefail
+          PSQL_IMAGE="postgres:17-alpine"
+          docker run --rm --network host -e PGPASSWORD=postgres "$PSQL_IMAGE" \
+            psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "DROP DATABASE IF EXISTS principaldesk_restore_drill WITH (FORCE);" \
+            -c "CREATE DATABASE principaldesk_restore_drill TEMPLATE template0;"
+          docker run --rm --network host -e PGPASSWORD=postgres "$PSQL_IMAGE" \
+            psql -h 127.0.0.1 -p 54322 -U postgres -d principaldesk_restore_drill -v ON_ERROR_STOP=1 \
+            -c "CREATE PUBLICATION supabase_realtime;"
+          docker run --rm --network host -e PGPASSWORD=postgres \
+            -v "$BACKUP_ROOT/database:/backup:ro" "$PSQL_IMAGE" \
+            psql -h 127.0.0.1 -p 54322 -U postgres -d principaldesk_restore_drill \
+            --single-transaction --variable ON_ERROR_STOP=1 \
+            --file /backup/schema.sql \
+            --command "SET session_replication_role = replica" \
+            --file /backup/data.sql \
+            --file /backup/history_schema.sql \
+            --file /backup/history_data.sql
+          REQUIRED_TABLES=(tenants tenant_memberships staff attendance_days payroll_runs subscriptions audit_logs)
+          for table_name in "${REQUIRED_TABLES[@]}"; do
+            exists="$(docker run --rm --network host -e PGPASSWORD=postgres "$PSQL_IMAGE" \
+              psql -h 127.0.0.1 -p 54322 -U postgres -d principaldesk_restore_drill \
+              -tAc "select to_regclass('public.$table_name') is not null")"
+            test "${exists//[[:space:]]/}" = "t"
+          done
+
+      - name: Restore and verify Storage objects against local Supabase
+        shell: bash
+        env:
+          STORAGE_BACKUP_DIR: ${{ env.BACKUP_ROOT }}/storage
+        run: |
+          set -euo pipefail
+          STATUS_ENV="$(supabase status -o env)"
+          LOCAL_API_URL="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^API_URL="\(.*\)"/\1/p')"
+          LOCAL_SERVICE_KEY="$(printf '%s\n' "$STATUS_ENV" | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"/\1/p')"
+          test -n "$LOCAL_API_URL"
+          test -n "$LOCAL_SERVICE_KEY"
+          echo "::add-mask::$LOCAL_SERVICE_KEY"
+          RESTORE_SUPABASE_URL="$LOCAL_API_URL" \
+          RESTORE_SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_KEY" \
+          node scripts/restore-supabase-storage.mjs
+
+      - name: Encrypt and verify the off-site artifact
+        shell: bash
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/principaldesk-$BACKUP_STAMP.tar.gz"
+          ENCRYPTED="$RUNNER_TEMP/principaldesk-$BACKUP_STAMP.tar.gz.enc"
+          ROUND_TRIP="$RUNNER_TEMP/principaldesk-$BACKUP_STAMP.roundtrip.tar.gz"
+          tar -czf "$ARCHIVE" -C "$BACKUP_ROOT" .
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
+            -in "$ARCHIVE" -out "$ENCRYPTED" -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in "$ENCRYPTED" -out "$ROUND_TRIP" -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          tar -tzf "$ROUND_TRIP" | grep -q './database/schema.sql'
+          tar -tzf "$ROUND_TRIP" | grep -q './storage/manifest.json'
+          sha256sum "$ENCRYPTED" > "$ENCRYPTED.sha256"
+          rm -f "$ARCHIVE" "$ROUND_TRIP"
+          echo "ENCRYPTED_BACKUP=$ENCRYPTED" >> "$GITHUB_ENV"
+
+      - name: Upload encrypted off-site backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: principaldesk-production-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.ENCRYPTED_BACKUP }}
+            ${{ env.ENCRYPTED_BACKUP }}.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Stop isolated recovery target
+        if: always()
+        run: supabase stop --no-backup
+
+      - name: Open or update a backup failure incident
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TITLE="[Production] Encrypted backup failed"
+          BODY="The production backup or restore drill failed in workflow run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. No successful backup should be assumed for this run. Investigate before onboarding or continuing paid-customer operations."
+          ISSUE_NUMBER="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$ISSUE_NUMBER" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY" --label "production-incident" || \
+              gh issue create --title "$TITLE" --body "$BODY"
+          fi

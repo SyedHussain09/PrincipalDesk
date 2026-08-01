@@ -15,8 +15,15 @@ import {
   pilotContext,
   type AuthenticatedContext
 } from "@nizamhq/data";
+import { runtimeConfig } from "../runtimeConfig";
+import { requiresPrivilegedMfa } from "./authPolicy";
 
-type AuthState = "loading" | "authenticated" | "anonymous";
+type AuthState =
+  | "loading"
+  | "authenticated"
+  | "mfa_enrollment_required"
+  | "mfa_required"
+  | "anonymous";
 
 type AuthContextValue = {
   state: AuthState;
@@ -27,6 +34,8 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  verifyMfa: (code: string) => Promise<void>;
+  refreshAuth: () => Promise<void>;
   enterPilot: () => void;
   signOut: () => Promise<void>;
 };
@@ -35,12 +44,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const PILOT_SESSION_KEY = "nizamhq:guided-pilot";
 
 const supabaseConfig = {
-  url: import.meta.env.VITE_SUPABASE_URL ?? "",
-  anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? ""
+  url: runtimeConfig.supabase.url,
+  anonKey: runtimeConfig.supabase.anonKey
 };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const pilotAvailable = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === "true";
+  const pilotAvailable = import.meta.env.DEV || runtimeConfig.demoMode;
   const persistedPilot =
     pilotAvailable && window.sessionStorage.getItem(PILOT_SESSION_KEY) === "active";
   const [state, setState] = useState<AuthState>(persistedPilot ? "authenticated" : "loading");
@@ -64,15 +73,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     const nextContext = await fetchAuthenticatedContext(supabase);
+    if (!nextContext) {
+      setContext(null);
+      setState("anonymous");
+      return;
+    }
+
+    const [{ data: assurance, error: assuranceError }, { data: factors, error: factorsError }] =
+      await Promise.all([
+        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+        supabase.auth.mfa.listFactors()
+      ]);
+    if (assuranceError || factorsError) {
+      setContext(null);
+      setState("anonymous");
+      return;
+    }
+
     setContext(nextContext);
-    setState(nextContext ? "authenticated" : "anonymous");
+    if (requiresPrivilegedMfa(nextContext) && factors.totp.length === 0) {
+      setState("mfa_enrollment_required");
+      return;
+    }
+    if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+      setState("mfa_required");
+      return;
+    }
+    setState("authenticated");
   }, [pilotMode, supabase]);
 
   useEffect(() => {
     void refreshContext();
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange(() => {
-      void refreshContext();
+      window.setTimeout(() => void refreshContext(), 0);
     });
     return () => data.subscription.unsubscribe();
   }, [refreshContext, supabase]);
@@ -99,9 +133,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatePassword: async (password) => {
         if (!supabase) throw new Error("authentication_not_configured");
         const { error } = await supabase.auth.updateUser({ password });
-        if (error) throw new Error("password_update_failed");
+        if (error) throw new Error(error.code ?? "password_update_failed");
         await refreshContext();
       },
+      verifyMfa: async (code) => {
+        if (!supabase) throw new Error("authentication_not_configured");
+        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+        if (factorsError) throw new Error("mfa_factors_unavailable");
+        const factor = factors.totp[0];
+        if (!factor) throw new Error("verified_totp_factor_required");
+        const { error } = await supabase.auth.mfa.challengeAndVerify({
+          factorId: factor.id,
+          code
+        });
+        if (error) throw new Error("mfa_verification_failed");
+        await refreshContext();
+      },
+      refreshAuth: refreshContext,
       enterPilot: () => {
         if (!pilotAvailable) return;
         window.sessionStorage.setItem(PILOT_SESSION_KEY, "active");

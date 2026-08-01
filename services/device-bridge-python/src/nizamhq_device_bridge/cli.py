@@ -17,14 +17,14 @@ from .runner import run_once
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="NizamHQ attendance timestamp bridge")
+    parser = argparse.ArgumentParser(description="PrincipalDesk attendance timestamp bridge")
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--queue", type=Path, default=Path("nizamhq-device-queue.sqlite3"))
+    parser.add_argument("--queue", type=Path, default=Path("principaldesk-device-queue.sqlite3"))
     args = parser.parse_args()
 
     structlog.configure(processors=[structlog.processors.JSONRenderer()])
     settings = BridgeSettings.model_validate(json.loads(args.config.read_text(encoding="utf-8")))
-    token = keyring.get_password("nizamhq-device-bridge", str(settings.connection_id))
+    token = keyring.get_password("principaldesk-device-bridge", str(settings.connection_id))
     if not token:
         raise SystemExit(
             "Scoped device credential is not available in the operating-system keyring."

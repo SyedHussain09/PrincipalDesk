@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "channel": "stable",
+  "available": false,
+  "version": "1.0.0",
+  "versionCode": 1,
+  "releasedAt": null,
+  "downloadUrl": null,
+  "sha256": null,
+  "sizeBytes": null,
+  "mandatory": false,
+  "minimumSupportedVersion": "1.0.0",
+  "releaseNotes": [
+    "The signed Android release will appear here after production signing and clean-device verification."
+  ]
+}

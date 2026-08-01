@@ -1,6 +1,15 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Check, ChevronDown, Languages, LogOut, UserRound } from "lucide-react";
+import {
+  Bell,
+  Building2,
+  Check,
+  ChevronDown,
+  Languages,
+  LogOut,
+  ShieldCheck,
+  UserRound
+} from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { StatusBadge } from "@nizamhq/ui";
@@ -9,6 +18,7 @@ import type { ProductLocale } from "@nizamhq/config";
 import { fetchUnreadNotifications, type InboxNotification } from "@nizamhq/data";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useWorkspace } from "../../app/providers/WorkspaceProvider";
+import { BrandMark } from "../BrandMark";
 
 export function TopBar() {
   const { t, i18n } = useTranslation();
@@ -16,7 +26,9 @@ export function TopBar() {
   const { context, signOut, pilotMode, supabase } = useAuth();
   const { branches, branchId, setBranchId, tenantName, tenantId } = useWorkspace();
   const branchName =
-    branches.find((branch) => branch.id === branchId)?.name ?? t("common.allBranches");
+    context?.isPlatformAdmin && !tenantId
+      ? "Platform overview"
+      : (branches.find((branch) => branch.id === branchId)?.name ?? t("common.allBranches"));
   const currentLocale = i18n.language as ProductLocale;
   const pilotNotifications: InboxNotification[] = pilotMode
     ? [
@@ -56,13 +68,15 @@ export function TopBar() {
   return (
     <header className="top-bar">
       <div className="top-bar__context">
-        <span className="mobile-brand-mark" aria-hidden="true">
-          N
-        </span>
+        <BrandMark className="mobile-brand-mark" />
         <div>
-          <small>{tenantName}</small>
+          <small>{tenantName ?? (context?.isPlatformAdmin ? "PrincipalDesk" : "Workspace")}</small>
           <DropdownMenu.Root>
-            <DropdownMenu.Trigger className="branch-trigger" aria-label="Change branch">
+            <DropdownMenu.Trigger
+              className="branch-trigger"
+              aria-label="Change branch"
+              disabled={branches.length === 0}
+            >
               {branchName}
               <ChevronDown size={14} aria-hidden="true" />
             </DropdownMenu.Trigger>
@@ -169,6 +183,19 @@ export function TopBar() {
                 <UserRound size={16} aria-hidden="true" />
                 Profile
               </DropdownMenu.Item>
+              <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/me/security")}>
+                <ShieldCheck size={16} aria-hidden="true" />
+                Security and MFA
+              </DropdownMenu.Item>
+              {context?.isPlatformAdmin ? (
+                <DropdownMenu.Item
+                  className="menu-item"
+                  onSelect={() => navigate("/platform/tenants")}
+                >
+                  <Building2 size={16} aria-hidden="true" />
+                  Platform control
+                </DropdownMenu.Item>
+              ) : null}
               <DropdownMenu.Separator className="menu-separator" />
               <DropdownMenu.Item
                 className="menu-item menu-item--danger"

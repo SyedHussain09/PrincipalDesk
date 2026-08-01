@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NizamHQ">
-  <rect width="512" height="512" rx="104" fill="#176B5B"/>
-  <path d="M132 359V153h51l146 127V153h51v206h-47L183 228v131z" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PrincipalDesk">
+  <rect width="512" height="512" rx="104" fill="#103D34"/>
+  <path fill-rule="evenodd" d="M144 380V132h112c82 0 132 46 132 121 0 76-52 123-137 123h-45v4zm62-196v140h43c49 0 76-24 76-70 0-45-27-70-76-70z" fill="#fff"/>
   <path d="M342 118h56v56h-56z" fill="#B88A2D"/>
 </svg>

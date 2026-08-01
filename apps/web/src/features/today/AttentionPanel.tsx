@@ -49,7 +49,7 @@ export function AttentionPanel({
       </div>
       <div className="attention-panel__note">
         <strong>Calm control, not surveillance.</strong>
-        <p>Priority is based on documented workflow impact—never a hidden risk score.</p>
+        <p>Priority is based on documented workflow impact, never a hidden risk score.</p>
       </div>
     </aside>
   );

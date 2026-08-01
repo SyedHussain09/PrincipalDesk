@@ -10,7 +10,7 @@ Generate a new draft. Verify source fingerprint and stale flag. Review gross/net
 
 ## Control
 
-Submit draft to review. A separately capable actor approves, then locks. Locking requires current sources and no undecided proposal. Generate/check payslips. Recording a payment requires reference, method, amount, currency, and timestamp; NizamHQ does not transfer funds.
+Submit draft to review. A separately capable actor approves, then locks. Locking requires current sources and no undecided proposal. Generate/check payslips. Recording a payment requires reference, method, amount, currency, and timestamp; PrincipalDesk does not transfer funds.
 
 ## Correction
 

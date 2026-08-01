@@ -17,7 +17,7 @@ export function KioskPanel() {
     const timer = window.setInterval(() => setEpoch(Math.floor(Date.now() / 30_000)), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const token = useMemo(() => `NHQ-${epoch.toString(36).toUpperCase()}-GLB`, [epoch]);
+  const token = useMemo(() => `PDK-${epoch.toString(36).toUpperCase()}-ARO`, [epoch]);
   const cells = useMemo(() => qrCells(token), [token]);
 
   function submitPin() {
@@ -35,7 +35,7 @@ export function KioskPanel() {
     <section className="kiosk-panel" aria-labelledby="kiosk-title">
       <div className="kiosk-copy">
         <span className="eyebrow">Registered kiosk</span>
-        <h2 id="kiosk-title">Gulberg reception</h2>
+        <h2 id="kiosk-title">Arooj Campus reception</h2>
         <p>
           Tokens rotate every 30 seconds. The server validates branch, expiry, device registration,
           and replay protection before accepting an event.

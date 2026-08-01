@@ -215,7 +215,7 @@ async function fetchCalendar(
       },
       {
         label: "Calculation",
-        value: rows[0]?.calculation_version ?? "—",
+        value: rows[0]?.calculation_version ?? "Not set",
         detail: "Current rule version",
         tone: "info"
       }
@@ -352,7 +352,7 @@ async function fetchPayroll(client: SupabaseClient, tenantId: string): Promise<O
     records: rows.map((row) => ({
       id: row.id,
       title: row.payroll_periods?.label ?? "Payroll run",
-      description: `${row.payroll_periods?.starts_on ?? "—"} to ${row.payroll_periods?.ends_on ?? "—"}`,
+      description: `${row.payroll_periods?.starts_on ?? "Not scheduled"} to ${row.payroll_periods?.ends_on ?? "Not scheduled"}`,
       status: row.is_stale ? "stale" : row.state,
       tone: statusTone(row.is_stale ? "stale" : row.state),
       metadata: [

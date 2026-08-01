@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -43,6 +43,7 @@ import { LoadingScreen } from "../../components/LoadingScreen";
 import { CaptureDialog, type CaptureValues } from "../../features/operations/CaptureDialog";
 import { ImportPanel } from "../../features/operations/ImportPanel";
 import { KioskPanel } from "../../features/operations/KioskPanel";
+import { ModuleViewPanel } from "../../features/operations/ModuleViewPanel";
 import { OperationsTable } from "../../features/operations/OperationsTable";
 
 type ModulePresentation = {
@@ -52,6 +53,21 @@ type ModulePresentation = {
   action: string;
   tabs: readonly { label: string; to: string }[];
 };
+
+function moduleViewReplacesRecords(
+  module: OperationsModuleKey,
+  pathname: string,
+  view: string | null
+) {
+  return (
+    (module === "people" && view === "contracts") ||
+    (module === "payroll" && (view === "adjustments" || view === "payments")) ||
+    (module === "governance" && pathname === "/app/reports") ||
+    (module === "calendar" && pathname.endsWith("/shifts")) ||
+    (module === "administration" && pathname !== "/app/settings") ||
+    pathname === "/me/profile"
+  );
+}
 
 const presentations: Record<OperationsModuleKey, ModulePresentation> = {
   attendance: {
@@ -152,11 +168,11 @@ const moduleIcons = {
 
 function downloadStaffTemplate() {
   const content =
-    "staff_code,full_name,work_email,branch_code,designation,joined_on,base_salary_pkr\nHLN-025,Ayesha Kamal,ayesha.kamal@example.invalid,GLB,Teacher,2026-08-01,90000\n";
+    "staff_code,full_name,work_email,branch_code,designation,joined_on,base_salary_pkr\nHLN-025,Ayesha Fatima,ayesha.fatima@example.invalid,ARO-01,Teacher,2026-08-01,90000\n";
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "nizamhq-staff-import-template.csv";
+  anchor.download = "principaldesk-staff-import-template.csv";
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -169,7 +185,7 @@ function downloadPilotReport() {
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "nizamhq-pilot-attendance-report.csv";
+  anchor.download = "principaldesk-pilot-attendance-report.csv";
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -199,6 +215,17 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
   const [requestOpen, setRequestOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const queryKey = ["operations", module, tenantId, branchId];
+  const view = new URLSearchParams(search).get("view");
+
+  useEffect(() => {
+    if (
+      isSelfService &&
+      pathname === "/me/requests" &&
+      new URLSearchParams(search).get("compose") === "correction"
+    ) {
+      setRequestOpen(true);
+    }
+  }, [isSelfService, pathname, search]);
 
   const snapshotQuery = useQuery({
     queryKey,
@@ -385,13 +412,41 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
   });
 
   const snapshot = snapshotQuery.data;
+  const visibleRecords = useMemo(() => {
+    if (!snapshot) return [];
+    if (pathname === "/app/leave") {
+      return snapshot.records.filter((record) =>
+        `${record.title} ${record.description}`.toLowerCase().includes("leave")
+      );
+    }
+    if (pathname === "/me/payslips") {
+      return snapshot.records.filter((record) =>
+        record.description.toLowerCase().includes("payroll")
+      );
+    }
+    if (pathname === "/me/leave") {
+      return snapshot.records.filter((record) =>
+        `${record.title} ${record.description} ${record.metadata
+          .map((item) => item.value)
+          .join(" ")}`
+          .toLowerCase()
+          .includes("leave")
+      );
+    }
+    if (["/me/today", "/me/history", "/me/requests"].includes(pathname)) {
+      return snapshot.records.filter((record) =>
+        record.description.toLowerCase().includes("attendance")
+      );
+    }
+    return snapshot.records;
+  }, [pathname, snapshot]);
   const selected = useMemo(
-    () =>
-      snapshot?.records.find((record) => record.id === selectedId) ?? snapshot?.records[0] ?? null,
-    [selectedId, snapshot]
+    () => visibleRecords.find((record) => record.id === selectedId) ?? visibleRecords[0] ?? null,
+    [selectedId, visibleRecords]
   );
   const isKiosk = pathname.endsWith("/kiosk");
-  const isImport = pathname.endsWith("/imports");
+  const isImport = pathname.endsWith("/imports") || (module === "people" && view === "imports");
+  const replacesRecords = moduleViewReplacesRecords(module, pathname, view);
 
   const heading = isSelfService
     ? {
@@ -399,15 +454,26 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
         eyebrow: "Module 7 · Staff Self-Service",
         title: "My records",
         description:
-          "Your own attendance, requests, leave, profile, and payslips—never another staff member’s.",
-        action: "Request correction"
+          "Your own attendance, requests, leave, profile, and payslips. Another staff member's records are never shown.",
+        action: "Request correction",
+        tabs: [
+          { label: "Today", to: "/me/today" },
+          { label: "History", to: "/me/history" },
+          { label: "Requests", to: "/me/requests" },
+          { label: "Leave", to: "/me/leave" },
+          { label: "Payslips", to: "/me/payslips" },
+          { label: "Profile", to: "/me/profile" }
+        ]
       }
     : presentation;
 
   function primaryAction() {
     if (isSelfService) {
-      if (pathname !== "/me/requests") void navigate("/me/requests");
-      setRequestOpen(true);
+      if (pathname !== "/me/requests") {
+        void navigate("/me/requests?compose=correction");
+      } else {
+        setRequestOpen(true);
+      }
     } else if (module === "attendance") setCaptureOpen(true);
     else if (module === "exceptions") {
       const first = snapshot?.records[0];
@@ -468,8 +534,7 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
           const currentSearch = new URLSearchParams(search);
           const targetSearch = tabUrl.searchParams;
           const active =
-            pathname === tabUrl.pathname &&
-            (targetSearch.size === 0 || targetSearch.toString() === currentSearch.toString());
+            pathname === tabUrl.pathname && targetSearch.get("view") === currentSearch.get("view");
           return (
             <Link className={active ? "is-active" : ""} key={tab.to} to={tab.to}>
               {tab.label}
@@ -511,7 +576,7 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       </section>
 
       {isKiosk ? <KioskPanel /> : null}
-      {isImport ? <ImportPanel /> : null}
+      {isImport ? <ImportPanel kind={module === "people" ? "staff" : "attendance"} /> : null}
       {simulatorOpen ? <PolicySimulator onClose={() => setSimulatorOpen(false)} /> : null}
       {setupOpen ? <SetupChecklist /> : null}
       {requestOpen && isSelfService ? (
@@ -524,6 +589,20 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       ) : null}
 
       {!isKiosk && !isImport ? (
+        <ModuleViewPanel
+          module={module}
+          onExport={() => action.mutate("export")}
+          onNotice={setNotice}
+          onRunSimulator={() => setSimulatorOpen(true)}
+          onSelect={(record) => setSelectedId(record.id)}
+          pathname={pathname}
+          records={visibleRecords}
+          selected={selected}
+          view={view}
+        />
+      ) : null}
+
+      {!isKiosk && !isImport && !replacesRecords ? (
         <div className="operations-grid">
           <OperationsTable
             onSelect={(record) => {
@@ -532,7 +611,7 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
               if (module === "payroll") void navigate(`/app/payroll/${record.id}`);
               if (module === "exceptions") void navigate(`/app/exceptions/${record.id}`);
             }}
-            records={snapshot.records}
+            records={visibleRecords}
             selectedId={selected?.id ?? null}
           />
           <RecordInspector
@@ -547,15 +626,17 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
         </div>
       ) : null}
 
-      <CaptureDialog
-        busy={capture.isPending}
-        onOpenChange={setCaptureOpen}
-        onSubmit={async (values) => {
-          await capture.mutateAsync(values);
-        }}
-        open={captureOpen}
-        staff={snapshot.records}
-      />
+      {module === "attendance" ? (
+        <CaptureDialog
+          busy={capture.isPending}
+          onOpenChange={setCaptureOpen}
+          onSubmit={async (values) => {
+            await capture.mutateAsync(values);
+          }}
+          open={captureOpen}
+          staff={snapshot.records}
+        />
+      ) : null}
     </main>
   );
 }

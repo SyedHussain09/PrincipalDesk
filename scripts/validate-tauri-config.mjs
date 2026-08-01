@@ -10,7 +10,10 @@ const capability = JSON.parse(
 const cargo = readFileSync(resolve(tauriRoot, "Cargo.toml"), "utf8");
 
 const failures = [];
-if (config.identifier !== "pk.nizamhq.app") failures.push("stable application identifier");
+if (config.productName !== "PrincipalDesk") failures.push("PrincipalDesk product name");
+if (config.identifier !== "pk.principaldesk.app") failures.push("stable application identifier");
+if (config.app?.windows?.[0]?.title !== "PrincipalDesk")
+  failures.push("PrincipalDesk window title");
 if (config.build?.frontendDist !== "../../web/dist") failures.push("shared web build path");
 if (!config.bundle?.targets?.includes("msi") || !config.bundle?.targets?.includes("nsis")) {
   failures.push("Windows MSI and NSIS targets");

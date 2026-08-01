@@ -19,6 +19,17 @@ src-tauri/gen/
 .env
 .env.*
 !.env.example
+!.env.production.example
 .dev.vars
 .dev.vars.*
 .openai/hosting.*.json
+
+# Local CLI/runtime scratch state and production backup output
+.tmp/
+supabase/.temp/
+backups/
+*.backup.enc
+*.tar.gz.enc
+
+# Local Netlify folder
+.netlify

@@ -18,19 +18,19 @@ const moduleRecords: Record<
   attendance: [
     {
       id: "50000000-0000-4000-8000-000000000001",
-      title: "Maryam Sadiq",
+      title: "Falak Iftikhar",
       description: "HLN-001 · Mathematics",
       status: "missing_check_in",
       tone: "danger",
       metadata: [
-        { label: "Shift", value: "08:30–16:00" },
+        { label: "Shift", value: "08:30 to 16:00" },
         { label: "Source", value: "No event" },
         { label: "Payroll", value: "Blocking" }
       ]
     },
     {
       id: "50000000-0000-4000-8000-000000000002",
-      title: "Hamza Farooq",
+      title: "Syed Hussain",
       description: "HLN-002 · Academic coordination",
       status: "present",
       tone: "positive",
@@ -42,7 +42,7 @@ const moduleRecords: Record<
     },
     {
       id: "50000000-0000-4000-8000-000000000003",
-      title: "Noor Fatima",
+      title: "Ayesha Fatima",
       description: "HLN-003 · English",
       status: "late_within_grace",
       tone: "info",
@@ -54,7 +54,7 @@ const moduleRecords: Record<
     },
     {
       id: "50000000-0000-4000-8000-000000000004",
-      title: "Bilal Qureshi",
+      title: "Ali",
       description: "HLN-004 · Administration",
       status: "present",
       tone: "positive",
@@ -70,11 +70,11 @@ const moduleRecords: Record<
       id: "60000000-0000-4000-8000-000000000001",
       title: "Missing check-in may hold payroll",
       description:
-        "Maryam has no recorded arrival for a scheduled shift. Evidence is required before payroll lock.",
+        "Falak has no recorded arrival for a scheduled shift. Evidence is required before payroll lock.",
       status: "awaiting_manager",
       tone: "danger",
       metadata: [
-        { label: "Person", value: "Maryam Sadiq" },
+        { label: "Person", value: "Falak Iftikhar" },
         { label: "Date", value: "30 Jul" },
         { label: "Evidence", value: "Not supplied" }
       ]
@@ -86,7 +86,7 @@ const moduleRecords: Record<
       status: "submitted",
       tone: "warning",
       metadata: [
-        { label: "Person", value: "Meher Khan" },
+        { label: "Person", value: "Abdullah" },
         { label: "Balance", value: "14 days" },
         { label: "Paid", value: "Yes" }
       ]
@@ -98,7 +98,7 @@ const moduleRecords: Record<
       status: "awaiting_manager",
       tone: "warning",
       metadata: [
-        { label: "Person", value: "Saad Malik" },
+        { label: "Person", value: "Syed Hussain" },
         { label: "Requested", value: "16:04" },
         { label: "Payroll", value: "Affected" }
       ]
@@ -133,7 +133,7 @@ const moduleRecords: Record<
   people: [
     {
       id: "50000000-0000-4000-8000-000000000001",
-      title: "Maryam Sadiq",
+      title: "Falak Iftikhar",
       description: "HLN-001 · Teacher",
       status: "active",
       tone: "positive",
@@ -145,7 +145,7 @@ const moduleRecords: Record<
     },
     {
       id: "50000000-0000-4000-8000-000000000002",
-      title: "Hamza Farooq",
+      title: "Syed Hussain",
       description: "HLN-002 · Academic Coordinator",
       status: "active",
       tone: "positive",
@@ -157,7 +157,7 @@ const moduleRecords: Record<
     },
     {
       id: "50000000-0000-4000-8000-000000000005",
-      title: "Meher Khan",
+      title: "Abdullah",
       description: "HLN-005 · Science",
       status: "on_leave",
       tone: "info",
@@ -202,7 +202,7 @@ const moduleRecords: Record<
       status: "recorded",
       tone: "neutral",
       metadata: [
-        { label: "Actor", value: "Amina Rahman" },
+        { label: "Actor", value: "Arooj Fatima (Principal)" },
         { label: "When", value: "Today, 09:42" },
         { label: "Request", value: "req_91b2" }
       ]
@@ -214,7 +214,7 @@ const moduleRecords: Record<
       status: "recorded",
       tone: "neutral",
       metadata: [
-        { label: "Actor", value: "Faris Mahmood" },
+        { label: "Actor", value: "Syed Hussain" },
         { label: "When", value: "Yesterday, 16:20" },
         { label: "Engine", value: "1.0.0" }
       ]
@@ -223,8 +223,8 @@ const moduleRecords: Record<
   administration: [
     {
       id: "20000000-0000-4000-8000-000000000001",
-      title: "Gulberg Campus",
-      description: "Branch GLB",
+      title: "Arooj Campus",
+      description: "Branch ARO-01",
       status: "active",
       tone: "positive",
       metadata: [
@@ -235,8 +235,8 @@ const moduleRecords: Record<
     },
     {
       id: "20000000-0000-4000-8000-000000000002",
-      title: "Johar Town Campus",
-      description: "Branch JTC",
+      title: "Fatima Campus",
+      description: "Branch FAT-02",
       status: "active",
       tone: "positive",
       metadata: [
@@ -336,6 +336,18 @@ export function getPilotSelfServiceSnapshot(): OperationsSnapshot {
           { label: "Net", value: "PKR 96,000" },
           { label: "Paid", value: "01 July 2026" },
           { label: "Visibility", value: "Only me" }
+        ]
+      },
+      {
+        id: "e0000000-0000-4000-8000-000000000004",
+        title: "15 August to 16 August 2026",
+        description: "Annual leave for a family commitment",
+        status: "submitted",
+        tone: "warning",
+        metadata: [
+          { label: "Request", value: "Leave" },
+          { label: "Balance", value: "14 days after approval" },
+          { label: "Visibility", value: "Only me and authorized managers" }
         ]
       }
     ],

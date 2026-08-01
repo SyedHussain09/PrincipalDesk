@@ -6,30 +6,46 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "prompt",
+      registerType: "autoUpdate",
       injectRegister: false,
       manifest: {
-        name: "NizamHQ Staff Operations",
-        short_name: "NizamHQ",
-        description: "Attendance, leave decisions and explainable payroll in one calm workspace.",
-        theme_color: "#176B5B",
-        background_color: "#F6F7F4",
+        name: "PrincipalDesk Staff Operations",
+        short_name: "PrincipalDesk",
+        description:
+          "Live attendance, staff decisions, and explainable payroll in one premium workspace.",
+        theme_color: "#2D2924",
+        background_color: "#F3F5F1",
         display: "standalone",
         orientation: "any",
         start_url: "/app/today",
         scope: "/",
         icons: [
           {
-            src: "/app-icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
-            purpose: "any maskable"
+            src: "/icons/principaldesk-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any"
+          },
+          {
+            src: "/icons/principaldesk-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any"
+          },
+          {
+            src: "/icons/principaldesk-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable"
           }
         ]
       },
       workbox: {
+        clientsClaim: true,
+        skipWaiting: true,
+        sourcemap: false,
         navigateFallback: "/index.html",
-        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,png,svg,woff2}"],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/[^/]+\.supabase\.co\/rest\/v1\//,
@@ -41,7 +57,7 @@ export default defineConfig({
   ],
   build: {
     target: "es2022",
-    sourcemap: true,
+    sourcemap: false,
     cssCodeSplit: true,
     rollupOptions: {
       output: {

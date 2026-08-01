@@ -1,6 +1,6 @@
 {
-  "name": "nizamhq",
-  "version": "0.1.0",
+  "name": "principaldesk",
+  "version": "1.0.0",
   "private": true,
   "description": "Multi-tenant staff operations and payroll control for education leaders.",
   "type": "module",
@@ -21,10 +21,15 @@
     "test:python": "python -m pytest services/device-bridge-python/tests --cov=nizamhq_device_bridge --cov-config=services/device-bridge-python/pyproject.toml --cov-fail-under=85",
     "validate:tauri": "pnpm --filter @nizamhq/tauri validate",
     "validate:supabase": "node scripts/validate-supabase-security.mjs",
+    "validate:deploy-env": "node scripts/validate-deployment-environment.mjs",
+    "validate:production": "node scripts/validate-production-readiness.mjs",
+    "release:android:manifest": "node scripts/prepare-android-release.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build",
+    "release:check": "pnpm validate:deploy-env && pnpm check && pnpm validate:supabase && pnpm validate:tauri && pnpm validate:production",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@supabase/supabase-js": "2.110.9",
     "@eslint/js": "9.39.4",
     "@types/node": "22.19.19",
     "eslint": "9.39.4",

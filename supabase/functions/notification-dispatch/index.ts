@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.9";
 import { corsHeaders, errorResponse, jsonResponse } from "../_shared/http.ts";
+import { readSupabaseSecretKey } from "../_shared/env.ts";
 
 Deno.serve(async (request) => {
   const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
@@ -9,7 +10,7 @@ Deno.serve(async (request) => {
     return errorResponse("forbidden", 403, requestId);
   }
   const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey = readSupabaseSecretKey();
   if (!url || !serviceKey) return errorResponse("service_not_configured", 503, requestId);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });

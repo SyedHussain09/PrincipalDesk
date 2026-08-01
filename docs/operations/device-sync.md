@@ -10,7 +10,7 @@ For outage recovery:
 2. Back up the SQLite queue.
 3. Restore network/time synchronization.
 4. Run one bounded sync and compare accepted/rejected counts.
-5. Resolve mapping/time/geofence exceptions in NizamHQ.
+5. Resolve mapping/time/geofence exceptions in PrincipalDesk.
 6. Rotate the scoped token if exposure is suspected.
 
 Never paste a service-role key into bridge configuration or logs. Never ingest fingerprint/face templates.

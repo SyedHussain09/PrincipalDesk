@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_APP_ENV?: "local" | "staging" | "production";
   readonly VITE_APP_VERSION?: string;
   readonly VITE_DEMO_MODE?: "true" | "false";
+  readonly VITE_PUBLIC_SITE_URL?: string;
 }
 
 interface ImportMeta {

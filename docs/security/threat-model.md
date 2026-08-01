@@ -4,7 +4,7 @@
 
 Tenant membership, staff identity/contact data, contracts, salary components, payment references, attendance evidence, leave reasons/evidence, payroll calculations/payslips, audit history, private exports, signing keys, and integration credentials.
 
-Biometric templates are never NizamHQ assets because the product must not collect or store them.
+Biometric templates are never PrincipalDesk assets because the product must not collect or store them.
 
 ## Trust boundaries and threats
 

@@ -16,20 +16,20 @@ const assetFetcher = {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     return path === "/index.html"
-      ? new Response("<!doctype html><title>NizamHQ</title>", {
+      ? new Response("<!doctype html><title>PrincipalDesk</title>", {
           headers: { "content-type": "text/html" }
         })
       : new Response("Not found", { status: 404 });
   }
 };
 const response = await worker.fetch(
-  new Request("https://nizamhq.openai.site/app/today", {
+  new Request("https://principaldesk.openai.site/app/today", {
     headers: { accept: "text/html" }
   }),
   { ASSETS: assetFetcher }
 );
 
-if (response.status !== 200 || !(await response.text()).includes("NizamHQ")) {
+if (response.status !== 200 || !(await response.text()).includes("PrincipalDesk")) {
   throw new Error("Sites SPA fallback did not return the client entry document.");
 }
 if (response.headers.get("x-content-type-options") !== "nosniff") {
