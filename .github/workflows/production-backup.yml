@@ -125,6 +125,9 @@ jobs:
           docker run --rm --network host -e PGPASSWORD=postgres "$PSQL_IMAGE" \
             psql -h 127.0.0.1 -p 54322 -U postgres -d principaldesk_restore_drill -v ON_ERROR_STOP=1 \
             -c "CREATE SCHEMA extensions AUTHORIZATION postgres;" \
+            -c "CREATE SCHEMA graphql AUTHORIZATION postgres;" \
+            -c "CREATE SCHEMA net AUTHORIZATION postgres;" \
+            -c "CREATE SCHEMA vault AUTHORIZATION postgres;" \
             -c "CREATE PUBLICATION supabase_realtime;"
           docker run --rm --network host -e PGPASSWORD=postgres \
             -v "$BACKUP_ROOT/database:/backup:ro" "$PSQL_IMAGE" \
