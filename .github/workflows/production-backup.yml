@@ -172,15 +172,17 @@ jobs:
           ARCHIVE="$RUNNER_TEMP/principaldesk-$BACKUP_STAMP.tar.gz"
           ENCRYPTED="$RUNNER_TEMP/principaldesk-$BACKUP_STAMP.tar.gz.enc"
           ROUND_TRIP="$RUNNER_TEMP/principaldesk-$BACKUP_STAMP.roundtrip.tar.gz"
+          CONTENTS="$RUNNER_TEMP/principaldesk-$BACKUP_STAMP.contents.txt"
           tar -czf "$ARCHIVE" -C "$BACKUP_ROOT" .
           openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
             -in "$ARCHIVE" -out "$ENCRYPTED" -pass env:BACKUP_ENCRYPTION_PASSPHRASE
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
             -in "$ENCRYPTED" -out "$ROUND_TRIP" -pass env:BACKUP_ENCRYPTION_PASSPHRASE
-          tar -tzf "$ROUND_TRIP" | grep -q './database/schema.sql'
-          tar -tzf "$ROUND_TRIP" | grep -q './storage/manifest.json'
+          tar -tzf "$ROUND_TRIP" > "$CONTENTS"
+          grep -Fxq './database/schema.sql' "$CONTENTS"
+          grep -Fxq './storage/manifest.json' "$CONTENTS"
           sha256sum "$ENCRYPTED" > "$ENCRYPTED.sha256"
-          rm -f "$ARCHIVE" "$ROUND_TRIP"
+          rm -f "$ARCHIVE" "$ROUND_TRIP" "$CONTENTS"
           echo "ENCRYPTED_BACKUP=$ENCRYPTED" >> "$GITHUB_ENV"
 
       - name: Upload encrypted off-site backup
