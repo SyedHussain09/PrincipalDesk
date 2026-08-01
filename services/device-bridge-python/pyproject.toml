@@ -22,7 +22,7 @@ dev = [
   "pytest-cov==7.0.0",
   "ruff==0.14.3"
 ]
-packaging = ["pyinstaller==6.16.0"]
+packaging = ["pyinstaller==6.21.0"]
 
 [project.scripts]
 principaldesk-device-bridge = "nizamhq_device_bridge.cli:main"
