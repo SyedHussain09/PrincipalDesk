@@ -9,7 +9,7 @@ description = "Scoped, durable attendance timestamp bridge for PrincipalDesk"
 requires-python = ">=3.11"
 dependencies = [
   "httpx==0.28.1",
-  "keyring==25.6.0",
+  "keyring==25.7.0",
   "openpyxl==3.1.5",
   "pydantic==2.13.4",
   "structlog==26.1.0",
