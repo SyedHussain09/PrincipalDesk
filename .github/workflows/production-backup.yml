@@ -64,7 +64,7 @@ jobs:
           DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
-          DB_URL="$(python3 -c 'import os, urllib.parse; ref=os.environ["SUPABASE_PROJECT_REF"]; region=os.environ["SUPABASE_REGION"]; password=urllib.parse.quote(os.environ["DB_PASSWORD"], safe=""); print(f"postgresql://postgres.{ref}:{password}@aws-0-{region}.pooler.supabase.com:5432/postgres")')"
+          DB_URL="$(python3 -c 'import os, urllib.parse; ref=os.environ["SUPABASE_PROJECT_REF"]; region=os.environ["SUPABASE_REGION"]; password=urllib.parse.quote(os.environ["DB_PASSWORD"], safe=""); print(f"postgresql://postgres.{ref}:{password}@aws-1-{region}.pooler.supabase.com:5432/postgres")')"
           echo "::add-mask::$DB_URL"
           echo "SUPABASE_DB_URL=$DB_URL" >> "$GITHUB_ENV"
           echo "BACKUP_ROOT=$RUNNER_TEMP/principaldesk-production-backup" >> "$GITHUB_ENV"
