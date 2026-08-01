@@ -212,3 +212,17 @@ jobs:
             gh issue create --title "$TITLE" --body "$BODY" --label "production-incident" || \
               gh issue create --title "$TITLE" --body "$BODY"
           fi
+
+      - name: Close recovered backup failure incident
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TITLE="[Production] Encrypted backup failed"
+          gh issue list --state open --search "$TITLE in:title" --json number --jq '.[].number' | while read -r issue_number; do
+            [ -z "$issue_number" ] && continue
+            gh issue comment "$issue_number" --body "The encrypted production backup and isolated restore drill recovered successfully in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+            gh issue close "$issue_number" --reason completed
+          done
