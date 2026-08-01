@@ -85,12 +85,12 @@ jobs:
           set -euo pipefail
           TITLE="[Production] Uptime probe failed"
           BODY="PrincipalDesk production monitoring detected: $DETAILS. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          ISSUE_NUMBER="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
+          ISSUE_NUMBER="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
           if [ -n "$ISSUE_NUMBER" ]; then
-            gh issue comment "$ISSUE_NUMBER" --body "$BODY"
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$BODY"
           else
-            gh issue create --title "$TITLE" --body "$BODY" --label "production-incident" || \
-              gh issue create --title "$TITLE" --body "$BODY"
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY" --label "production-incident" || \
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
           fi
           exit 1
 
@@ -102,8 +102,8 @@ jobs:
         run: |
           set -euo pipefail
           TITLE="[Production] Uptime probe failed"
-          gh issue list --state open --search "$TITLE in:title" --json number --jq '.[].number' | while read -r issue_number; do
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$TITLE in:title" --json number --jq '.[].number' | while read -r issue_number; do
             [ -z "$issue_number" ] && continue
-            gh issue comment "$issue_number" --body "Production probes recovered successfully in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
-            gh issue close "$issue_number" --reason completed
+            gh issue comment "$issue_number" --repo "$GITHUB_REPOSITORY" --body "Production probes recovered successfully in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+            gh issue close "$issue_number" --repo "$GITHUB_REPOSITORY" --reason completed
           done
