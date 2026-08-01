@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hookform/resolvers": "5.2.2",
+    "@hookform/resolvers": "5.5.7",
     "@nizamhq/config": "workspace:*",
     "@nizamhq/data": "workspace:*",
     "@nizamhq/domain": "workspace:*",
