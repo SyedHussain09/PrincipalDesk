@@ -41,6 +41,20 @@ jobs:
               exit 1
             fi
           done
+          if [ "$(printf '%s' "$SERVICE_ROLE_KEY" | awk -F. '{print NF}')" -ne 3 ]; then
+            echo "The production Storage server credential is not a compact JWT." >&2
+            exit 1
+          fi
+          STORAGE_PREFLIGHT="$RUNNER_TEMP/principaldesk-storage-preflight.json"
+          STORAGE_STATUS="$(curl --silent --show-error --output "$STORAGE_PREFLIGHT" --write-out '%{http_code}' \
+            --header "apikey: $SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            "$SUPABASE_URL/storage/v1/bucket")"
+          rm -f "$STORAGE_PREFLIGHT"
+          if [ "$STORAGE_STATUS" != "200" ]; then
+            echo "Production Storage credential preflight failed with HTTP $STORAGE_STATUS." >&2
+            exit 1
+          fi
 
       - uses: supabase/setup-cli@v1
         with:
