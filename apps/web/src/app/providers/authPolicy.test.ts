@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthenticatedContext } from "@nizamhq/data";
 import { requiresPrivilegedMfa } from "./authPolicy";
 
-function context(
-  roleNames: string[] = [],
-  isPlatformAdmin = false
-): AuthenticatedContext {
+function context(roleNames: string[] = [], isPlatformAdmin = false): AuthenticatedContext {
   return {
     userId: "user-1",
     email: "person@example.com",

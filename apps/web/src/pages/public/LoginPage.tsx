@@ -119,27 +119,27 @@ export function LoginPage({
             {inviteLinkExpired
               ? "This invitation link has expired"
               : choosingPassword
-              ? acceptingInvite
-                ? "Secure your new account"
-                : "Choose a new password"
-              : recovery
-                ? "Reset your password"
-                : invite
-                  ? "Accept your invitation"
-                  : t("auth.welcome")}
+                ? acceptingInvite
+                  ? "Secure your new account"
+                  : "Choose a new password"
+                : recovery
+                  ? "Reset your password"
+                  : invite
+                    ? "Accept your invitation"
+                    : t("auth.welcome")}
           </h1>
           <p>
             {inviteLinkExpired
               ? "Invitation links are private and single-use. Your administrator account and access remain safe. Ask PrincipalDesk support for a fresh invitation."
               : choosingPassword
-              ? acceptingInvite
-                ? "Choose at least 12 characters to activate your PrincipalDesk workspace."
-                : "Use at least 12 characters. Your new password takes effect immediately."
-              : recovery
-                ? "Enter your work email and we will send the next secure step."
-                : invite
-                  ? "Sign in with the invited email address to continue onboarding."
-                  : t("auth.support")}
+                ? acceptingInvite
+                  ? "Choose at least 12 characters to activate your PrincipalDesk workspace."
+                  : "Use at least 12 characters. Your new password takes effect immediately."
+                : recovery
+                  ? "Enter your work email and we will send the next secure step."
+                  : invite
+                    ? "Sign in with the invited email address to continue onboarding."
+                    : t("auth.support")}
           </p>
         </div>
         {inviteLinkExpired ? (
@@ -163,111 +163,113 @@ export function LoginPage({
           </div>
         ) : (
           <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
-          {!choosingPassword ? (
-            <label>
-              <span>{t("auth.email")}</span>
-              <input
-                autoComplete="email"
-                inputMode="email"
-                name="email"
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                type="email"
-                value={email}
-              />
-            </label>
-          ) : null}
-          {!recovery || choosingPassword ? (
-            <label>
-              <span>{choosingPassword ? "New password" : t("auth.password")}</span>
-              <span className="password-field">
+            {!choosingPassword ? (
+              <label>
+                <span>{t("auth.email")}</span>
                 <input
-                  aria-describedby={choosingPassword ? "password-requirements" : undefined}
-                  autoComplete={choosingPassword ? "new-password" : "current-password"}
-                  minLength={choosingPassword ? 12 : 8}
-                  name="password"
-                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="email"
+                  inputMode="email"
+                  name="email"
+                  onChange={(event) => setEmail(event.target.value)}
                   required
-                  type={showPassword ? "text" : "password"}
-                  value={password}
+                  type="email"
+                  value={email}
                 />
-                <button
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  type="button"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </span>
-            </label>
-          ) : null}
-          {choosingPassword ? (
-            <ul
-              aria-label="Password requirements"
-              className="password-requirements"
-              id="password-requirements"
-            >
-              {passwordChecks.map((check) => (
-                <li className={check.met ? "is-met" : undefined} key={check.label}>
-                  <span aria-hidden="true">{check.met ? "✓" : "○"}</span>
-                  {check.label}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {choosingPassword ? (
-            <label>
-              <span>Confirm new password</span>
-              <input
-                autoComplete="new-password"
-                minLength={12}
-                name="password-confirmation"
-                onChange={(event) => setConfirmation(event.target.value)}
-                required
-                type="password"
-                value={confirmation}
-              />
-              {confirmation ? (
-                <small
-                  className={
-                    password === confirmation
-                      ? "password-match-status is-met"
-                      : "password-match-status"
-                  }
-                  role="status"
-                >
-                  {password === confirmation ? "✓ Passwords match" : "○ Passwords do not match yet"}
-                </small>
-              ) : null}
-            </label>
-          ) : null}
-          {error ? (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          {notice ? (
-            <p className="form-notice" role="status">
-              {notice}
-            </p>
-          ) : null}
-          <Button disabled={submitting} type="submit">
-            {submitting
-              ? "Working…"
-              : choosingPassword
-                ? acceptingInvite
-                  ? "Activate account"
-                  : "Save new password"
-                : recovery
-                  ? "Send recovery link"
-                  : t("auth.signIn")}
-            <ArrowRight size={16} aria-hidden="true" />
-          </Button>
-          {!recovery && !choosingPassword ? (
-            <Link className="text-link" to="/forgot-password">
-              {t("auth.forgot")}
-            </Link>
-          ) : null}
+              </label>
+            ) : null}
+            {!recovery || choosingPassword ? (
+              <label>
+                <span>{choosingPassword ? "New password" : t("auth.password")}</span>
+                <span className="password-field">
+                  <input
+                    aria-describedby={choosingPassword ? "password-requirements" : undefined}
+                    autoComplete={choosingPassword ? "new-password" : "current-password"}
+                    minLength={choosingPassword ? 12 : 8}
+                    name="password"
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                  />
+                  <button
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    type="button"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </span>
+              </label>
+            ) : null}
+            {choosingPassword ? (
+              <ul
+                aria-label="Password requirements"
+                className="password-requirements"
+                id="password-requirements"
+              >
+                {passwordChecks.map((check) => (
+                  <li className={check.met ? "is-met" : undefined} key={check.label}>
+                    <span aria-hidden="true">{check.met ? "✓" : "○"}</span>
+                    {check.label}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {choosingPassword ? (
+              <label>
+                <span>Confirm new password</span>
+                <input
+                  autoComplete="new-password"
+                  minLength={12}
+                  name="password-confirmation"
+                  onChange={(event) => setConfirmation(event.target.value)}
+                  required
+                  type="password"
+                  value={confirmation}
+                />
+                {confirmation ? (
+                  <small
+                    className={
+                      password === confirmation
+                        ? "password-match-status is-met"
+                        : "password-match-status"
+                    }
+                    role="status"
+                  >
+                    {password === confirmation
+                      ? "✓ Passwords match"
+                      : "○ Passwords do not match yet"}
+                  </small>
+                ) : null}
+              </label>
+            ) : null}
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+            {notice ? (
+              <p className="form-notice" role="status">
+                {notice}
+              </p>
+            ) : null}
+            <Button disabled={submitting} type="submit">
+              {submitting
+                ? "Working…"
+                : choosingPassword
+                  ? acceptingInvite
+                    ? "Activate account"
+                    : "Save new password"
+                  : recovery
+                    ? "Send recovery link"
+                    : t("auth.signIn")}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Button>
+            {!recovery && !choosingPassword ? (
+              <Link className="text-link" to="/forgot-password">
+                {t("auth.forgot")}
+              </Link>
+            ) : null}
           </form>
         )}
         {pilotAvailable && !recovery ? (

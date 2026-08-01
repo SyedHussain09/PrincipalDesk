@@ -19,5 +19,7 @@ test("platform owner pilot can open platform administration", async ({ page }) =
   await page.getByRole("button", { name: "Open local guided pilot" }).click();
   await page.goto("/platform/tenants");
   await expect(page.getByRole("heading", { name: "Platform control" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Every organization in one place" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Every organization in one place" })
+  ).toBeVisible();
 });

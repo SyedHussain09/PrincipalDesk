@@ -113,14 +113,21 @@ export function MfaEnrollmentPage() {
               <strong>Use any TOTP authenticator</strong>
               <p>Google Authenticator, Microsoft Authenticator and compatible apps work offline.</p>
             </div>
-            {error ? <p className="form-error" role="alert">{error}</p> : null}
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
             <Button disabled={submitting} onClick={() => void beginEnrollment()} type="button">
               {submitting ? "Preparing securely..." : "Set up authenticator"}
               <ArrowRight aria-hidden="true" size={16} />
             </Button>
           </div>
         ) : (
-          <form className="auth-form mfa-enrollment-form" onSubmit={(event) => void verifyEnrollment(event)}>
+          <form
+            className="auth-form mfa-enrollment-form"
+            onSubmit={(event) => void verifyEnrollment(event)}
+          >
             <div className="mfa-enrollment-qr">
               <img alt="PrincipalDesk authenticator enrollment QR code" src={enrollment.qrCode} />
               <div>
@@ -147,12 +154,21 @@ export function MfaEnrollmentPage() {
                 <KeyRound aria-hidden="true" size={18} />
               </span>
             </label>
-            {error ? <p className="form-error" role="alert">{error}</p> : null}
+            {error ? (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
             <Button disabled={submitting || code.length !== 6} type="submit">
               {submitting ? "Verifying..." : "Verify and continue"}
               <ArrowRight aria-hidden="true" size={16} />
             </Button>
-            <Button disabled={submitting} onClick={() => void cancelEnrollment()} type="button" variant="quiet">
+            <Button
+              disabled={submitting}
+              onClick={() => void cancelEnrollment()}
+              type="button"
+              variant="quiet"
+            >
               Start again
             </Button>
           </form>
