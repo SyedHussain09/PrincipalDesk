@@ -120,18 +120,17 @@ jobs:
           PSQL_IMAGE="postgres:17-alpine"
           docker run --rm --network host -e PGPASSWORD=postgres "$PSQL_IMAGE" \
             psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1 \
-            -c "DROP DATABASE IF EXISTS principaldesk_restore_drill WITH (FORCE);" \
-            -c "CREATE DATABASE principaldesk_restore_drill TEMPLATE template0;"
-          docker run --rm --network host -e PGPASSWORD=postgres "$PSQL_IMAGE" \
-            psql -h 127.0.0.1 -p 54322 -U postgres -d principaldesk_restore_drill -v ON_ERROR_STOP=1 \
-            -c "CREATE SCHEMA extensions AUTHORIZATION postgres;" \
-            -c "CREATE SCHEMA graphql AUTHORIZATION postgres;" \
-            -c "CREATE SCHEMA net AUTHORIZATION postgres;" \
-            -c "CREATE SCHEMA vault AUTHORIZATION postgres;" \
+            -c "TRUNCATE TABLE auth.users CASCADE;" \
+            -c "TRUNCATE TABLE storage.objects, storage.buckets CASCADE;" \
+            -c "DROP SCHEMA IF EXISTS app_private CASCADE;" \
+            -c "DROP SCHEMA IF EXISTS public CASCADE;" \
+            -c "CREATE SCHEMA public AUTHORIZATION postgres;" \
+            -c "DROP SCHEMA IF EXISTS supabase_migrations CASCADE;" \
+            -c "DROP PUBLICATION IF EXISTS supabase_realtime;" \
             -c "CREATE PUBLICATION supabase_realtime;"
           docker run --rm --network host -e PGPASSWORD=postgres \
             -v "$BACKUP_ROOT/database:/backup:ro" "$PSQL_IMAGE" \
-            psql -h 127.0.0.1 -p 54322 -U postgres -d principaldesk_restore_drill \
+            psql -h 127.0.0.1 -p 54322 -U postgres -d postgres \
             --single-transaction --variable ON_ERROR_STOP=1 \
             --file /backup/schema.sql \
             --command "SET session_replication_role = replica" \
@@ -141,7 +140,7 @@ jobs:
           REQUIRED_TABLES=(tenants tenant_memberships staff attendance_days payroll_runs subscriptions audit_logs)
           for table_name in "${REQUIRED_TABLES[@]}"; do
             exists="$(docker run --rm --network host -e PGPASSWORD=postgres "$PSQL_IMAGE" \
-              psql -h 127.0.0.1 -p 54322 -U postgres -d principaldesk_restore_drill \
+              psql -h 127.0.0.1 -p 54322 -U postgres -d postgres \
               -tAc "select to_regclass('public.$table_name') is not null")"
             test "${exists//[[:space:]]/}" = "t"
           done
