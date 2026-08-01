@@ -15,6 +15,14 @@ owner. Use the production environment and tag every event with its release versi
 - Backup success and restore-drill due date
 - Suspicious platform-admin actions and repeated authentication/MFA failures
 
+## Built-in uptime monitor
+
+`.github/workflows/production-uptime.yml` probes the live Netlify home page, `/login`, and the
+Supabase Auth health endpoint every five minutes from GitHub's external runner network. It retries
+transient network failures, opens or updates a private `[Production] Uptime probe failed` issue, and
+comments on and closes the incident after recovery. The manual `simulate_failure` input is the safe
+alert-route test and does not affect production services or customer data.
+
 ## Privacy and alerting rules
 
 Do not send passwords, tokens, OTPs, service-role keys, document contents, payroll values, or full

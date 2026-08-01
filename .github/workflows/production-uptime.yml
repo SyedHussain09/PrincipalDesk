@@ -1,0 +1,109 @@
+name: Production uptime monitor
+
+on:
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: Create a controlled incident to verify the alert route
+        required: false
+        default: false
+        type: boolean
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: production-uptime-monitor
+  cancel-in-progress: true
+
+env:
+  PRODUCTION_SITE_URL: https://principaldesk.netlify.app
+  SUPABASE_URL: https://ofvzygmyzxtugapvreij.supabase.co
+  SUPABASE_PUBLISHABLE_KEY: sb_publishable_lgrEHk-hrlV2f3N4p42IRA_SpZ5vSkD
+
+jobs:
+  probe:
+    name: Probe public production services
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Netlify and Supabase Auth
+        id: probes
+        shell: bash
+        env:
+          SIMULATE_FAILURE: ${{ inputs.simulate_failure || 'false' }}
+        run: |
+          set -u
+          failures=()
+
+          probe_html() {
+            local label="$1"
+            local url="$2"
+            local output="$RUNNER_TEMP/${label}.html"
+            local status
+            status="$(curl --silent --show-error --location --retry 2 --retry-all-errors \
+              --connect-timeout 10 --max-time 25 --output "$output" --write-out '%{http_code}' "$url")" || status="000"
+            if [ "$status" != "200" ] || ! grep -q "PrincipalDesk" "$output"; then
+              failures+=("$label:$status")
+            fi
+          }
+
+          probe_html "site" "$PRODUCTION_SITE_URL/"
+          probe_html "login" "$PRODUCTION_SITE_URL/login"
+
+          auth_output="$RUNNER_TEMP/supabase-auth-health.json"
+          auth_status="$(curl --silent --show-error --location --retry 2 --retry-all-errors \
+            --connect-timeout 10 --max-time 25 --output "$auth_output" --write-out '%{http_code}' \
+            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" "$SUPABASE_URL/auth/v1/health")" || auth_status="000"
+          if [ "$auth_status" != "200" ] || ! grep -q '"name":"GoTrue"' "$auth_output"; then
+            failures+=("supabase-auth:$auth_status")
+          fi
+
+          if [ "$SIMULATE_FAILURE" = "true" ]; then
+            failures+=("controlled-alert-test")
+          fi
+
+          if [ "${#failures[@]}" -eq 0 ]; then
+            echo "health=healthy" >> "$GITHUB_OUTPUT"
+            echo "details=All public production probes passed." >> "$GITHUB_OUTPUT"
+          else
+            details="$(IFS=', '; echo "${failures[*]}")"
+            echo "health=failed" >> "$GITHUB_OUTPUT"
+            echo "details=$details" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update production uptime incident
+        if: steps.probes.outputs.health == 'failed'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DETAILS: ${{ steps.probes.outputs.details }}
+        run: |
+          set -euo pipefail
+          TITLE="[Production] Uptime probe failed"
+          BODY="PrincipalDesk production monitoring detected: $DETAILS. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          ISSUE_NUMBER="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$ISSUE_NUMBER" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY" --label "production-incident" || \
+              gh issue create --title "$TITLE" --body "$BODY"
+          fi
+          exit 1
+
+      - name: Close recovered production uptime incident
+        if: steps.probes.outputs.health == 'healthy'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TITLE="[Production] Uptime probe failed"
+          gh issue list --state open --search "$TITLE in:title" --json number --jq '.[].number' | while read -r issue_number; do
+            [ -z "$issue_number" ] && continue
+            gh issue comment "$issue_number" --body "Production probes recovered successfully in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+            gh issue close "$issue_number" --reason completed
+          done
