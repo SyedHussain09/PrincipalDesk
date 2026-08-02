@@ -86,11 +86,15 @@ jobs:
           test -n "$NETLIFY_AUTH_TOKEN"
           test -n "$NETLIFY_SITE_ID"
           DEPLOY_JSON="$RUNNER_TEMP/netlify-deploy.json"
-          pnpm --silent dlx "netlify-cli@$NETLIFY_CLI_VERSION" deploy \
+          if ! pnpm --silent dlx "netlify-cli@$NETLIFY_CLI_VERSION" deploy \
             --dir apps/web/dist \
             --prod \
             --message "PrincipalDesk production $DEPLOY_SHA" \
-            --json > "$DEPLOY_JSON"
+            --json > "$DEPLOY_JSON"; then
+            jq -r '.message // .error // "Netlify CLI deploy failed without a structured message."' \
+              "$DEPLOY_JSON" >&2 || true
+            exit 1
+          fi
           jq -e . "$DEPLOY_JSON" >/dev/null
           DEPLOY_ID="$(jq -r '.deploy_id // .id // empty' "$DEPLOY_JSON")"
           DEPLOY_URL="$(jq -r '.url // .deploy_url // empty' "$DEPLOY_JSON")"
