@@ -17,6 +17,11 @@ on:
         required: true
         type: boolean
         default: true
+      build_android:
+        description: Build and clean-emulator test the signed Android packages
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -57,6 +62,7 @@ jobs:
 
   android:
     name: Signed Android APK and AAB
+    if: ${{ inputs.build_android }}
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 60

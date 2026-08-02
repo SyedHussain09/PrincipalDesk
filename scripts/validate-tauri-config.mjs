@@ -18,6 +18,11 @@ if (config.build?.frontendDist !== "../../web/dist") failures.push("shared web b
 if (!config.bundle?.targets?.includes("msi") || !config.bundle?.targets?.includes("nsis")) {
   failures.push("Windows MSI and NSIS targets");
 }
+for (const icon of ["icons/icon.ico", "icons/icon.icns", "icons/128x128.png"]) {
+  if (!config.bundle?.icon?.includes(icon) || !existsSync(resolve(tauriRoot, icon))) {
+    failures.push(`bundle icon ${icon}`);
+  }
+}
 if (!config.app?.security?.csp?.includes("object-src 'none'")) failures.push("restricted CSP");
 if (capability.permissions?.length !== 1 || capability.permissions[0] !== "core:default") {
   failures.push("minimal default capability");
