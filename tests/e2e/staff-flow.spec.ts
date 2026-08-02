@@ -11,7 +11,9 @@ test("staff self-service correction never exposes management decisions", async (
   await page.getByLabel("Requested time").fill("2026-07-30T16:00");
   await page.getByLabel("Explanation").fill("The reception register confirms my checkout.");
   await page.getByRole("button", { name: "Submit request" }).click();
-  await expect(page.getByRole("status")).toContainText("Correction request submitted");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Correction request submitted" })
+  ).toBeVisible();
 });
 
 test("platform owner pilot can open platform administration", async ({ page }) => {
