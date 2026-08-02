@@ -114,6 +114,10 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Expose the monorepo Tauri CLI to Android Gradle
+        shell: bash
+        run: echo "$GITHUB_WORKSPACE/apps/tauri/node_modules/.bin" >> "$GITHUB_PATH"
+
       - name: Initialize the generated Android project
         run: pnpm --filter @nizamhq/tauri exec tauri android init --ci --skip-targets-install
 
@@ -159,12 +163,19 @@ jobs:
 
           SIGNATURE_REPORT="$RUNNER_TEMP/android-signature.txt"
           "$APKSIGNER" verify --verbose --print-certs "$APK_SOURCE" | tee "$SIGNATURE_REPORT"
-          jarsigner -verify -strict "$AAB_SOURCE"
+          AAB_SIGNATURE_REPORT="$RUNNER_TEMP/android-aab-signature.txt"
+          jarsigner -verify "$AAB_SOURCE" | tee "$AAB_SIGNATURE_REPORT"
+          grep -Fq 'jar verified.' "$AAB_SIGNATURE_REPORT"
           ACTUAL_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
             "$SIGNATURE_REPORT" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           EXPECTED_CERT="$(printf '%s' "$ANDROID_CERT_SHA256" \
             | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          AAB_CERTIFICATE_REPORT="$RUNNER_TEMP/android-aab-certificate.txt"
+          keytool -printcert -jarfile "$AAB_SOURCE" | tee "$AAB_CERTIFICATE_REPORT"
+          AAB_CERT="$(sed -n 's/^[[:space:]]*SHA256: //p' \
+            "$AAB_CERTIFICATE_REPORT" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           test "$ACTUAL_CERT" = "$EXPECTED_CERT"
+          test "$AAB_CERT" = "$EXPECTED_CERT"
 
           APPLICATION_ID="$("$APKANALYZER" manifest application-id "$APK_SOURCE")"
           VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK_SOURCE")"
