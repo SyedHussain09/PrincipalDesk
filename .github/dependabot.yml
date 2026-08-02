@@ -7,15 +7,26 @@ updates:
     groups:
       frontend:
         patterns: ["react*", "@tanstack/*", "@radix-ui/*", "vite*"]
+      npm-maintenance:
+        patterns: ["*"]
   - package-ecosystem: cargo
     directory: /apps/tauri/src-tauri
     schedule:
       interval: weekly
+    groups:
+      cargo-maintenance:
+        patterns: ["*"]
   - package-ecosystem: pip
     directory: /services/device-bridge-python
     schedule:
       interval: weekly
+    groups:
+      python-maintenance:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions-maintenance:
+        patterns: ["*"]
