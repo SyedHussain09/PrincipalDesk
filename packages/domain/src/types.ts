@@ -118,10 +118,4 @@ export type Money = {
 };
 
 export type PayrollState =
-  | "draft"
-  | "review"
-  | "approved"
-  | "locked"
-  | "partially_paid"
-  | "paid"
-  | "reversed";
+  "draft" | "review" | "approved" | "locked" | "partially_paid" | "paid" | "reversed";

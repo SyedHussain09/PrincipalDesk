@@ -19,11 +19,7 @@ import { runtimeConfig } from "../runtimeConfig";
 import { requiresPrivilegedMfa } from "./authPolicy";
 
 type AuthState =
-  | "loading"
-  | "authenticated"
-  | "mfa_enrollment_required"
-  | "mfa_required"
-  | "anonymous";
+  "loading" | "authenticated" | "mfa_enrollment_required" | "mfa_required" | "anonymous";
 
 type AuthContextValue = {
   state: AuthState;

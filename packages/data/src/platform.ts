@@ -2,18 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 export type TenantCommercialState =
-  | "onboarding"
-  | "active"
-  | "restricted"
-  | "suspended"
-  | "archived";
+  "onboarding" | "active" | "restricted" | "suspended" | "archived";
 export type SubscriptionState =
-  | "trialing"
-  | "active"
-  | "grace"
-  | "restricted"
-  | "suspended"
-  | "cancelled";
+  "trialing" | "active" | "grace" | "restricted" | "suspended" | "cancelled";
 export type BillingInterval = "month" | "year";
 
 export type PlatformTenant = {
