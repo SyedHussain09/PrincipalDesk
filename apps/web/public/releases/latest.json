@@ -1,16 +1,17 @@
 {
   "schemaVersion": 1,
   "channel": "stable",
-  "available": false,
+  "available": true,
   "version": "1.0.0",
-  "versionCode": 1,
-  "releasedAt": null,
-  "downloadUrl": null,
-  "sha256": null,
-  "sizeBytes": null,
+  "versionCode": 1000000,
+  "releasedAt": "2026-08-02T07:45:31.034Z",
+  "downloadUrl": "https://ofvzygmyzxtugapvreij.supabase.co/storage/v1/object/public/app-releases/android/v1.0.0/principaldesk-1.0.0.apk",
+  "sha256": "45cdf5a8ead67c366de3b90b5bba12ae65a50de5f32ba3998af89e1d2462150c",
+  "sizeBytes": 19447518,
   "mandatory": false,
   "minimumSupportedVersion": "1.0.0",
   "releaseNotes": [
-    "The signed Android release will appear here after production signing and clean-device verification."
+    "Signed PrincipalDesk production app for every customer organization.",
+    "Includes the verified production authentication, attendance, people, payroll, reporting, and support experience."
   ]
 }
