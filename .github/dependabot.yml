@@ -7,8 +7,13 @@ updates:
     groups:
       frontend:
         patterns: ["react*", "@tanstack/*", "@radix-ui/*", "vite*"]
+        update-types: ["minor", "patch"]
       npm-maintenance:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: cargo
     directory: /apps/tauri/src-tauri
     schedule:
