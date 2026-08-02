@@ -15,9 +15,7 @@ test("principal reviews attendance and generates payroll evidence", async ({ pag
   await page.goto("/app/exceptions");
   await expect(page.getByRole("heading", { name: "Attention inbox" })).toBeVisible();
   await page.getByRole("button", { name: "Approve with evidence" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Decision approved" })
-  ).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Decision approved" })).toBeVisible();
 
   await page.goto("/app/payroll");
   await page.getByRole("button", { name: "Generate draft" }).click();
@@ -47,9 +45,7 @@ test("principal can use the dedicated people, payroll and self-service workspace
 
   await page.goto("/app/payroll?view=adjustments");
   await page.getByRole("button", { name: "Approve proposal" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Adjustment approved" })
-  ).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Adjustment approved" })).toBeVisible();
   await expect(page.getByText("approved", { exact: true })).toBeVisible();
 
   await page.goto("/me/profile");
