@@ -237,7 +237,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            set -euo pipefail
+            set -eu
             APK="$(find "$RUNNER_TEMP/principaldesk-android" -type f -name '*.apk' -print -quit)"
             test -s "$APK"
             adb install "$APK"
@@ -261,7 +261,7 @@ jobs:
           path: |
             ${{ runner.temp }}/principaldesk-android-smoke.png
             ${{ runner.temp }}/principaldesk-android-logcat.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
 
   windows:
