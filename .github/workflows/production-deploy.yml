@@ -44,15 +44,15 @@ jobs:
           test -n "$DEPLOY_SHA"
           echo "DEPLOY_SHA=$DEPLOY_SHA" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.9.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -178,7 +178,7 @@ jobs:
           echo "DEPLOYMENT_EVIDENCE=$EVIDENCE" >> "$GITHUB_ENV"
 
       - name: Upload deployment evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: principaldesk-production-deployment-${{ github.run_id }}
           path: ${{ env.DEPLOYMENT_EVIDENCE }}
