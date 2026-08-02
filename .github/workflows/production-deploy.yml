@@ -178,7 +178,7 @@ jobs:
           echo "DEPLOYMENT_EVIDENCE=$EVIDENCE" >> "$GITHUB_ENV"
 
       - name: Upload deployment evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: principaldesk-production-deployment-${{ github.run_id }}
           path: ${{ env.DEPLOYMENT_EVIDENCE }}

@@ -182,7 +182,7 @@ jobs:
           echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
 
       - name: Upload signed release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: principaldesk-android-${{ inputs.version }}-${{ github.run_id }}
           path: ${{ steps.verify.outputs.release_dir }}
@@ -227,7 +227,7 @@ jobs:
 
       - name: Upload clean-emulator evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: principaldesk-android-smoke-${{ inputs.version }}-${{ github.run_id }}
           path: |
@@ -290,7 +290,7 @@ jobs:
           "release_dir=$releaseDir" >> $env:GITHUB_OUTPUT
 
       - name: Upload Windows evaluation artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: principaldesk-windows-unsigned-evaluation-${{ inputs.version }}-${{ github.run_id }}
           path: ${{ steps.windows-evidence.outputs.release_dir }}
