@@ -44,7 +44,7 @@ jobs:
           test -n "$DEPLOY_SHA"
           echo "DEPLOY_SHA=$DEPLOY_SHA" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
