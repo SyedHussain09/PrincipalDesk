@@ -223,6 +223,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: principaldesk-android-${{ inputs.version }}-${{ github.run_id }}
@@ -236,22 +238,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            set -eu
-            APK="$(find "$RUNNER_TEMP/principaldesk-android" -type f -name '*.apk' -print -quit)"
-            test -s "$APK"
-            adb install "$APK"
-            adb logcat -c
-            adb shell monkey -p pk.principaldesk.app -c android.intent.category.LAUNCHER 1
-            sleep 12
-            PID="$(adb shell pidof pk.principaldesk.app | tr -d '\r')"
-            test -n "$PID"
-            adb exec-out screencap -p > "$RUNNER_TEMP/principaldesk-android-smoke.png"
-            adb logcat -d > "$RUNNER_TEMP/principaldesk-android-logcat.txt"
-            if grep -E 'FATAL EXCEPTION|Process: pk\.principaldesk\.app.*has died' \
-              "$RUNNER_TEMP/principaldesk-android-logcat.txt"; then
-              exit 1
-            fi
+          script: bash scripts/android-emulator-smoke.sh "$RUNNER_TEMP/principaldesk-android" "$RUNNER_TEMP"
 
       - name: Upload clean-emulator evidence
         if: always()
