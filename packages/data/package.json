@@ -11,11 +11,11 @@
   },
   "dependencies": {
     "@nizamhq/domain": "workspace:*",
-    "@supabase/supabase-js": "2.110.9",
-    "dexie": "4.2.1",
+    "@supabase/supabase-js": "2.111.0",
+    "dexie": "4.4.4",
     "zod": "4.4.3"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
