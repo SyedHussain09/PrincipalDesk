@@ -1,4 +1,4 @@
-name: Release validation
+name: Native release
 
 on:
   workflow_dispatch:
@@ -6,14 +6,27 @@ on:
       version:
         description: Semver release version
         required: true
+        default: 1.0.0
+      publish_android:
+        description: Publish the verified Android release and activate the public manifest
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+env:
+  VITE_SUPABASE_URL: https://ofvzygmyzxtugapvreij.supabase.co
+  VITE_APP_ENV: production
+  VITE_DEMO_MODE: "false"
+  VITE_PUBLIC_SITE_URL: https://principaldesk.netlify.app
+  ANDROID_KEY_ALIAS: principaldesk-release
+
 jobs:
   validate:
     runs-on: ubuntu-latest
-    environment: staging
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -25,8 +38,418 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - name: Confirm requested version matches package
-        run: test "$(node -p "require('./package.json').version")" = "${{ inputs.version }}"
+      - name: Confirm requested version matches every package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./package.json').version")" = "${{ inputs.version }}"
+          test "$(node -p "require('./apps/tauri/package.json').version")" = "${{ inputs.version }}"
+          test "$(node -p "require('./apps/tauri/src-tauri/tauri.conf.json').version")" = "${{ inputs.version }}"
 
-  # Production deployment and signed Tauri publishing are intentionally separate
-  # protected-environment jobs once provider IDs and signing identities are configured.
+  android:
+    name: Signed Android APK and AAB
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    outputs:
+      version_code: ${{ steps.verify.outputs.version_code }}
+      apk_sha256: ${{ steps.verify.outputs.apk_sha256 }}
+      apk_size: ${{ steps.verify.outputs.apk_size }}
+    env:
+      VITE_APP_VERSION: ${{ inputs.version }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Select the deterministic Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK_PATH="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -d "$NDK_PATH" ]; then
+            yes | sdkmanager "ndk;27.2.12479018" >/dev/null || true
+          fi
+          test -d "$NDK_PATH"
+          echo "NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Initialize the generated Android project
+        run: pnpm --filter @nizamhq/tauri exec tauri android init --ci --skip-targets-install
+
+      - name: Configure protected release signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEY_BASE64"
+          test -n "$ANDROID_KEY_PASSWORD"
+          test -n "$ANDROID_CERT_SHA256"
+          KEYSTORE="$RUNNER_TEMP/principaldesk-android-release.jks"
+          printf '%s' "$ANDROID_KEY_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          PROPERTIES="apps/tauri/src-tauri/gen/android/keystore.properties"
+          printf 'keyAlias=%s\npassword=%s\nstoreFile=%s\n' \
+            "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" "$KEYSTORE" > "$PROPERTIES"
+          chmod 600 "$PROPERTIES"
+          node scripts/configure-android-signing.mjs
+
+      - name: Build universal production packages
+        run: >-
+          pnpm --filter @nizamhq/tauri exec tauri android build
+          --apk --aab --target aarch64 --target armv7 --target x86_64 --ci
+
+      - name: Verify identity, version, signature, and checksums
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_SOURCE="$(find apps/tauri/src-tauri/gen/android/app/build/outputs/apk \
+            -type f -name '*universal*release*.apk' -print -quit)"
+          AAB_SOURCE="$(find apps/tauri/src-tauri/gen/android/app/build/outputs/bundle \
+            -type f -name '*universal*release*.aab' -print -quit)"
+          test -s "$APK_SOURCE"
+          test -s "$AAB_SOURCE"
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner \
+            | sort -V | tail -n 1)"
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer \
+            | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          test -x "$APKANALYZER"
+
+          SIGNATURE_REPORT="$RUNNER_TEMP/android-signature.txt"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_SOURCE" | tee "$SIGNATURE_REPORT"
+          jarsigner -verify -strict "$AAB_SOURCE"
+          ACTUAL_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
+            "$SIGNATURE_REPORT" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_CERT="$(printf '%s' "$ANDROID_CERT_SHA256" \
+            | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_CERT" = "$EXPECTED_CERT"
+
+          APPLICATION_ID="$("$APKANALYZER" manifest application-id "$APK_SOURCE")"
+          VERSION_NAME="$("$APKANALYZER" manifest version-name "$APK_SOURCE")"
+          VERSION_CODE="$("$APKANALYZER" manifest version-code "$APK_SOURCE")"
+          test "$APPLICATION_ID" = "pk.principaldesk.app"
+          test "$VERSION_NAME" = "${{ inputs.version }}"
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+
+          RELEASE_DIR="$RUNNER_TEMP/principaldesk-android-release"
+          mkdir -p "$RELEASE_DIR"
+          APK="$RELEASE_DIR/principaldesk-${{ inputs.version }}.apk"
+          AAB="$RELEASE_DIR/principaldesk-${{ inputs.version }}.aab"
+          cp "$APK_SOURCE" "$APK"
+          cp "$AAB_SOURCE" "$AAB"
+          APK_SHA256="$(sha256sum "$APK" | cut -d ' ' -f 1)"
+          AAB_SHA256="$(sha256sum "$AAB" | cut -d ' ' -f 1)"
+          APK_SIZE="$(stat --format '%s' "$APK")"
+          jq -n \
+            --arg applicationId "$APPLICATION_ID" \
+            --arg version "$VERSION_NAME" \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg certificateSha256 "$ACTUAL_CERT" \
+            --arg apkSha256 "$APK_SHA256" \
+            --arg aabSha256 "$AAB_SHA256" \
+            --argjson apkSizeBytes "$APK_SIZE" \
+            '{applicationId:$applicationId,version:$version,versionCode:$versionCode,certificateSha256:$certificateSha256,apkSha256:$apkSha256,aabSha256:$aabSha256,apkSizeBytes:$apkSizeBytes}' \
+            > "$RELEASE_DIR/integrity.json"
+          sha256sum "$APK" "$AAB" > "$RELEASE_DIR/SHA256SUMS"
+          echo "release_dir=$RELEASE_DIR" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: principaldesk-android-${{ inputs.version }}-${{ github.run_id }}
+          path: ${{ steps.verify.outputs.release_dir }}
+          if-no-files-found: error
+          retention-days: 90
+
+  android-smoke:
+    name: Clean Android emulator install
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: principaldesk-android-${{ inputs.version }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/principaldesk-android
+
+      - name: Install and launch the signed release on a clean emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set -euo pipefail
+            APK="$(find "$RUNNER_TEMP/principaldesk-android" -type f -name '*.apk' -print -quit)"
+            test -s "$APK"
+            adb install "$APK"
+            adb logcat -c
+            adb shell monkey -p pk.principaldesk.app -c android.intent.category.LAUNCHER 1
+            sleep 12
+            PID="$(adb shell pidof pk.principaldesk.app | tr -d '\r')"
+            test -n "$PID"
+            adb exec-out screencap -p > "$RUNNER_TEMP/principaldesk-android-smoke.png"
+            adb logcat -d > "$RUNNER_TEMP/principaldesk-android-logcat.txt"
+            if grep -E 'FATAL EXCEPTION|Process: pk\.principaldesk\.app.*has died' \
+              "$RUNNER_TEMP/principaldesk-android-logcat.txt"; then
+              exit 1
+            fi
+
+      - name: Upload clean-emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: principaldesk-android-smoke-${{ inputs.version }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/principaldesk-android-smoke.png
+            ${{ runner.temp }}/principaldesk-android-logcat.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  windows:
+    name: Windows MSI and NSIS evaluation packages
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 60
+    environment: production
+    env:
+      VITE_APP_VERSION: ${{ inputs.version }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Windows packages
+        run: pnpm --filter @nizamhq/tauri build:native
+
+      - name: Record package integrity and trust status
+        id: windows-evidence
+        shell: pwsh
+        run: |
+          $bundleRoot = Resolve-Path 'apps/tauri/src-tauri/target/release/bundle'
+          $msi = Get-ChildItem -LiteralPath (Join-Path $bundleRoot 'msi') -Filter '*.msi' | Select-Object -First 1
+          $nsis = Get-ChildItem -LiteralPath (Join-Path $bundleRoot 'nsis') -Filter '*-setup.exe' | Select-Object -First 1
+          if (-not $msi -or -not $nsis) { throw 'Windows MSI or NSIS output is missing.' }
+          $releaseDir = Join-Path $env:RUNNER_TEMP 'principaldesk-windows-evaluation'
+          New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+          Copy-Item -LiteralPath $msi.FullName -Destination (Join-Path $releaseDir "principaldesk-${{ inputs.version }}.msi")
+          Copy-Item -LiteralPath $nsis.FullName -Destination (Join-Path $releaseDir "principaldesk-${{ inputs.version }}-setup.exe")
+          $evidence = Get-ChildItem -LiteralPath $releaseDir | ForEach-Object {
+            $signature = Get-AuthenticodeSignature -LiteralPath $_.FullName
+            [pscustomobject]@{
+              file = $_.Name
+              sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              sizeBytes = $_.Length
+              authenticodeStatus = [string]$signature.Status
+            }
+          }
+          $evidence | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $releaseDir 'integrity.json') -Encoding utf8
+          "release_dir=$releaseDir" >> $env:GITHUB_OUTPUT
+
+      - name: Upload Windows evaluation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: principaldesk-windows-unsigned-evaluation-${{ inputs.version }}-${{ github.run_id }}
+          path: ${{ steps.windows-evidence.outputs.release_dir }}
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-android:
+    name: Publish verified Android release
+    if: ${{ inputs.publish_android }}
+    needs: [android, android-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: write
+    env:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+      VITE_APP_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: principaldesk-android-${{ inputs.version }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/principaldesk-android
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Upload the immutable APK and verify public integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          APK="$(find "$RUNNER_TEMP/principaldesk-android" -type f -name '*.apk' -print -quit)"
+          AAB="$(find "$RUNNER_TEMP/principaldesk-android" -type f -name '*.aab' -print -quit)"
+          test -s "$APK"
+          test -s "$AAB"
+          OBJECT_PATH="android/v${{ inputs.version }}/principaldesk-${{ inputs.version }}.apk"
+          STORAGE_API="$VITE_SUPABASE_URL/storage/v1/object/app-releases/$OBJECT_PATH"
+          PUBLIC_URL="$VITE_SUPABASE_URL/storage/v1/object/public/app-releases/$OBJECT_PATH"
+          RESPONSE="$RUNNER_TEMP/supabase-upload.json"
+          STATUS="$(curl --silent --show-error --output "$RESPONSE" --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header 'Content-Type: application/vnd.android.package-archive' \
+            --header 'x-upsert: false' \
+            --data-binary "@$APK" \
+            "$STORAGE_API")"
+          if [[ ! "$STATUS" =~ ^2[0-9]{2}$ ]] && [ "$STATUS" != "409" ]; then
+            jq -r '.message // .error // "Supabase rejected the signed APK upload."' "$RESPONSE" >&2 || true
+            exit 1
+          fi
+          DOWNLOADED="$RUNNER_TEMP/principaldesk-public.apk"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            "$PUBLIC_URL" --output "$DOWNLOADED"
+          test "$(sha256sum "$APK" | cut -d ' ' -f 1)" = "$(sha256sum "$DOWNLOADED" | cut -d ' ' -f 1)"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+          echo "AAB_PATH=$AAB" >> "$GITHUB_ENV"
+          echo "ANDROID_PUBLIC_URL=$PUBLIC_URL" >> "$GITHUB_ENV"
+
+      - name: Activate the public release manifest
+        run: >-
+          node scripts/prepare-android-release.mjs
+          --apk "$APK_PATH"
+          --version "${{ inputs.version }}"
+          --version-code "${{ needs.android.outputs.version_code }}"
+          --download-url "$ANDROID_PUBLIC_URL"
+          --minimum-version "${{ inputs.version }}"
+          --note "Signed PrincipalDesk production app for every customer organization."
+          --note "Includes the verified production authentication, attendance, people, payroll, reporting, and support experience."
+
+      - name: Build the release-manifest web bundle
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @nizamhq/web build
+          test -s apps/web/dist/releases/latest.json
+
+      - name: Publish immutable GitHub release evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="android-v${{ inputs.version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release tag $TAG already exists; retaining its immutable artifacts."
+          else
+            gh release create "$TAG" "$APK_PATH" "$AAB_PATH" \
+              "$RUNNER_TEMP/principaldesk-android/integrity.json" \
+              "$RUNNER_TEMP/principaldesk-android/SHA256SUMS" \
+              --target "$GITHUB_SHA" \
+              --title "PrincipalDesk Android ${{ inputs.version }}" \
+              --notes "Verified signed Android production release. Public APK: $ANDROID_PUBLIC_URL"
+          fi
+
+      - name: Commit the verified release manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "PrincipalDesk Release Bot"
+          git config user.email "xbotstartup@gmail.com"
+          git add apps/web/public/releases/latest.json
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "Release manifest is already current."
+            exit 0
+          fi
+          git commit -m "release: publish Android ${{ inputs.version }}"
+          git push origin HEAD:main
+
+      - name: Deploy the exact release bundle to Netlify
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$NETLIFY_AUTH_TOKEN"
+          test -n "$NETLIFY_SITE_ID"
+          ARCHIVE="$RUNNER_TEMP/principaldesk-production.zip"
+          RESPONSE="$RUNNER_TEMP/netlify-release-deploy.json"
+          STATUS_RESPONSE="$RUNNER_TEMP/netlify-release-status.json"
+          (cd apps/web/dist && zip -q -r "$ARCHIVE" .)
+          HTTP_STATUS="$(curl --silent --show-error \
+            --output "$RESPONSE" \
+            --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            --header 'Content-Type: application/zip' \
+            --data-binary "@$ARCHIVE" \
+            "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID/deploys")"
+          [[ "$HTTP_STATUS" =~ ^2[0-9]{2}$ ]]
+          DEPLOY_ID="$(jq -r '.id // empty' "$RESPONSE")"
+          DEPLOY_STATE="$(jq -r '.state // empty' "$RESPONSE")"
+          test -n "$DEPLOY_ID"
+          for attempt in $(seq 1 45); do
+            [ "$DEPLOY_STATE" = "ready" ] && break
+            [ "$DEPLOY_STATE" = "error" ] && exit 1
+            sleep 2
+            curl --fail --silent --show-error \
+              --header "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+              "https://api.netlify.com/api/v1/sites/$NETLIFY_SITE_ID/deploys/$DEPLOY_ID" \
+              --output "$STATUS_RESPONSE"
+            DEPLOY_STATE="$(jq -r '.state // empty' "$STATUS_RESPONSE")"
+          done
+          test "$DEPLOY_STATE" = "ready"
+          LIVE_MANIFEST="$RUNNER_TEMP/live-release.json"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            "$VITE_PUBLIC_SITE_URL/releases/latest.json" --output "$LIVE_MANIFEST"
+          test "$(jq -r '.available' "$LIVE_MANIFEST")" = "true"
+          test "$(jq -r '.version' "$LIVE_MANIFEST")" = "${{ inputs.version }}"
+          test "$(jq -r '.sha256' "$LIVE_MANIFEST")" = "${{ needs.android.outputs.apk_sha256 }}"
