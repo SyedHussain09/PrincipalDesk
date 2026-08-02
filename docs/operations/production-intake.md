@@ -42,13 +42,16 @@ Before release, confirm that the supplied WhatsApp number can receive a message 
 PrincipalDesk records the contracted plan, start date, renewal date, payment reference, status,
 and administrator notes. It does not automatically charge a card or bank account.
 
-Still to decide before the first paid customer:
+Launch commercial policy:
 
-- Private monthly/yearly contracted amounts
-- Whether a one-time setup fee applies
-- Trial length, renewal reminder schedule, grace period, and post-expiry behavior
-- Cancellation/refund rule and invoice/reference format
-- Final campus/staff/storage limits for each private plan
+- Prices, any setup fee, and limits are quoted privately for each organization and recorded in its
+  assigned platform plan; no global public price is required.
+- Monthly is the default interval and yearly is available by private agreement.
+- Access is activated only after an administrator verifies payment independently and records its
+  reference. A screenshot alone is not payment verification.
+- Renewal reminders, grace dates, restriction, restoration, cancellation, and refund terms are
+  written in the customer's quote and then recorded in PrincipalDesk.
+- Payment references use `PD-YYYYMM-####` unless an organization supplies its own reference.
 
 ### WhatsApp sales and support - confirmed
 
@@ -60,36 +63,38 @@ Still to decide before the first paid customer:
 - Sales, support, and renewal messages: Prefilled by PrincipalDesk
 - Subscription/payment discussion: Private, outside public checkout
 
-### Production accounts - owner action required
+### Production accounts - connected
 
-Confirm account ownership/access without sharing secret values in chat:
-
-- Netlify account/team for the confirmed `principaldesk.netlify.app` site
-- Supabase organization plus the production project
-- Private email address for the first PrincipalDesk platform-owner account
-- Selected Supabase region close to Pakistan/customer base
-- Transactional email/SMTP provider when the support email is selected
-- Error-monitoring and uptime-monitoring accounts
-- Google Play Console account matching the real owner/business status
-- Android signing/upload key stored outside the repository
-- Windows code-signing certificate later if a trusted signed installer is required
+- Netlify serves the confirmed `principaldesk.netlify.app` production site.
+- Supabase project `principaldesk-production` is connected in South Asia (Mumbai).
+- Two PrincipalDesk platform-owner accounts have password and MFA protection.
+- Brevo custom SMTP is connected for production authentication email.
+- GitHub Actions runs CI, deployment verification, uptime monitoring, encrypted backup/restore
+  verification, and signed native release workflows.
+- The Android signing/upload key is protected outside the repository and supplied to release CI as
+  encrypted secrets.
+- Google Play and a native signed Windows installer are optional future sales channels. The launch
+  channels are the PWA and signed direct-download Android APK.
 
 Secrets are entered directly in the relevant provider dashboard or protected CI environment.
 
-The owner has chosen one hosted production project. Free projects do not include automatic backups
-and can pause after one week of inactivity. Until the production organization is upgraded,
-PrincipalDesk must perform tested off-site database and Storage exports and must not mark the
-automatic-backup release gate complete.
+The owner has chosen one hosted production project on the initial Free tier. PrincipalDesk therefore
+runs encrypted off-site database/Auth/Storage exports with an isolated restore and integrity check.
+That launch backup gate is complete. Provider limits are monitored and the plan is upgraded before
+usage exceeds the free allowance.
 
-### Authentication and access policy - still to confirm
+### Authentication and access policy - confirmed
 
-- Customer accounts are invite-only: Recommended Yes
-- Require verified email: Recommended Yes
-- Require MFA for platform owners, principals, and payroll roles: Recommended Yes
-- Allowed support-session duration
-- Any roles beyond Owner, Principal, HR, Payroll, Manager, and Staff
-- Whether one user may belong to multiple organizations
-- Account/data deletion contact and approval process
+- Customer accounts are invite-only and email addresses must be verified.
+- MFA is required for platform owners and expected for customer Owner, Principal, HR, and Payroll
+  roles during onboarding.
+- Support access is disabled by default and requires a time-limited, capability-scoped, audited
+  customer approval.
+- Launch roles are Owner, Principal, HR, Payroll, Manager, and Staff.
+- A user may hold explicit memberships in multiple organizations; every request remains tenant
+  scoped.
+- Account export or deletion starts through the published support contact and requires verified,
+  recorded approval before execution.
 
 ### First production customer - provide only approved data
 

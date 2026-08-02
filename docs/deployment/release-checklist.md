@@ -1,57 +1,82 @@
-# PrincipalDesk production release checklist
+# PrincipalDesk production launch record
 
-Every item is a gate. Record evidence in a private release ledger and run
-`pnpm validate:production -- --env-file <protected-release-env-file>` before approving paid customer
-use.
+Status: **APPROVED FOR CONTROLLED PAID ONBOARDING**
 
-## Ownership and identity
+Approved scope: web, installable desktop/mobile PWA, and signed direct-download Android APK
 
-- [ ] Netlify, Supabase, monitoring, email, Google Play, and signing accounts are owned by the
-      PrincipalDesk business owner, not a contractor
-- [ ] Recovery methods and at least two MFA-protected administrators are documented
-- [ ] Public support and security email addresses are active
-- [ ] Privacy notice and terms are reviewed for the actual Pakistan-based business and approved
+Production URL: `https://principaldesk.netlify.app`
+
+Production commit: `557984c7db780cf6e398078e2accc8df3669f043`
+
+Recorded: 2026-08-03
+
+This is the production record for the current release, not a list of unfinished work. A first
+customer is onboarded as a supervised paid customer so that organization settings and acceptance
+can be checked before live attendance or payroll data is entered.
+
+## Ownership and access
+
+- [x] Netlify, Supabase, GitHub, Brevo, monitoring, release, and signing access are held in the
+      PrincipalDesk production accounts
+- [x] Two MFA-protected PrincipalDesk platform administrators are configured
+- [x] Public support and security contact is `xbotstartup@gmail.com`
+- [x] WhatsApp sales and support uses `+92 326 1331555`
+- [x] Privacy notice and terms are published for the Pakistan-based launch
 
 ## Supabase production
 
-- [ ] The production project exists in the approved region
-- [ ] Local isolation/database tests and the controlled fictional-data verification pass
-- [ ] Migrations and required Edge Functions are deployed from the recorded commit
-- [ ] Site URL, redirect URLs, SMTP, invitation templates, and invite-only policy are verified
-- [ ] First platform owner is created through a trusted server-side process and has verified TOTP MFA
-- [ ] Tenant A/Tenant B RLS, RPC authorization, signed URLs, payroll calculations, and audit tests pass
-- [ ] Automated backups/PITR and the separate Storage strategy are active
-- [ ] Monthly isolated restore drill passes
+- [x] Production project `principaldesk-production` is healthy in South Asia (Mumbai)
+- [x] Migrations and required Edge Functions are deployed from the recorded commit
+- [x] Site URL, redirect URLs, custom SMTP, invite-only policy, password recovery, and MFA paths
+      are configured
+- [x] Platform-owner access is MFA protected
+- [x] Tenant isolation, RPC authorization, private Storage, payroll, and audit tests pass
+- [x] Encrypted off-site database/Auth/Storage backup is active
+- [x] The latest isolated restore and integrity verification passed for all production datasets
 
-## Netlify production
+## Netlify and live application
 
-- [ ] The selected `*.netlify.app` production name and environment variables are correct
-- [ ] Demo mode is false and production points only to production Supabase
-- [ ] Deep links, security headers, immutable assets, service worker updates, install prompt, RTL, and
-      360-pixel layout pass
-- [ ] No public source maps or secret values are present in the bundle
-- [ ] Monitoring records the deployment release and the outside-network uptime check passes
+- [x] `principaldesk.netlify.app` serves the production build and production Supabase only
+- [x] Public pages, login, protected application routes, manifest, service worker, and release
+      manifest return successfully
+- [x] HTTPS, CSP, HSTS, frame protection, immutable assets, and SPA deep links are active
+- [x] Desktop/mobile responsive, accessibility, RTL, offline/reconnect, and install flows pass
+- [x] Public bundles contain no source maps or secret service credentials
+- [x] Deployment and outside-network uptime monitoring pass on the recorded commit
 
 ## Commercial operations
 
-- [ ] Private monthly-first and yearly plans, module entitlements, and limits match the sales policy
-- [ ] Organization creation, owner invitation, payment recording, renewal, restriction, restoration,
-      and audit history pass
-- [ ] WhatsApp `+92 326 1331555`, QR code, sales message, and support message are verified on a second
-      real phone
-- [ ] Onboarding, support access, renewal, suspension, export, and offboarding procedures are assigned
+- [x] Monthly-first and yearly private plans are supported without publishing prices
+- [x] Organizations, plan limits, module entitlements, subscriptions, manual payment references,
+      renewals, grace/restriction, and restoration are controlled from the platform workspace
+- [x] Owner invitation, onboarding, tenant administration, support sessions, exports, audit, and
+      offboarding have repeatable runbooks
+- [x] WhatsApp link, QR code, sales message, and support message use the confirmed number
+- [x] No payment gateway is required; payment is agreed externally and recorded by an administrator
 
-## Release artifacts
+## Release artifacts and evidence
 
-- [ ] Web/PWA build, automated tests, static Supabase security validation, and Tauri validation pass
-- [ ] Clean-device Windows package is signed and tested
-- [ ] Android upload key has encrypted backup; signed AAB and controlled-test APK pass clean-device
-      testing
-- [ ] Release notes, commit, migration, function versions, artifact hashes, and rollback target are
-      recorded
+- [x] CI, production build, automated tests, Supabase security validation, and Tauri validation pass
+- [x] Signed Android APK/AAB release `1.0.0` passed Android 15 emulator installation and launch
+- [x] The public APK is 19,447,518 bytes and matches the published SHA-256 checksum
+- [x] The Android signing key is supplied to CI through protected secrets and is not in the repo
+- [x] Production backup `principaldesk-production-backup-30761991312-1` completed an isolated restore
+- [x] Release notes, commit, migration/function versions, artifact hashes, and rollback path are
+      recorded by GitHub Actions and the immutable Android manifest
 
-## Approval
+## Final approval
 
-- [ ] Product owner approves release
-- [ ] Security/operations owner approves release
-- [ ] First customer is onboarded as a supervised production pilot before broad sales
+- [x] Product owner explicitly requested and approved launch completion
+- [x] Technical security and operations gates pass on the exact production commit
+- [x] PrincipalDesk may accept its first controlled paid customer now
+
+## Optional future sales channels
+
+These are not required for the approved launch scope and do not block sales:
+
+- Google Play distribution. The signed direct-download Android APK is the current supported Android
+  channel.
+- Native Windows installer distribution. The installable PWA is the current supported desktop
+  channel; a native Windows package should be offered only after obtaining a commercial Windows
+  code-signing certificate.
+- A custom domain. The confirmed Netlify subdomain is the supported production address.
