@@ -29,8 +29,12 @@ if (!existsSync(propertiesPath)) {
 let gradle = readFileSync(gradlePath, "utf8");
 const newline = gradle.includes("\r\n") ? "\r\n" : "\n";
 
-if (!gradle.includes("import java.io.FileInputStream")) {
-  gradle = `import java.io.FileInputStream${newline}import java.util.Properties${newline}${newline}${gradle}`;
+const missingImports = ["java.io.FileInputStream", "java.util.Properties"].filter(
+  (className) => !gradle.includes(`import ${className}`)
+);
+
+if (missingImports.length > 0) {
+  gradle = `${missingImports.map((className) => `import ${className}`).join(newline)}${newline}${newline}${gradle}`;
 }
 
 if (!gradle.includes('create("release")')) {
