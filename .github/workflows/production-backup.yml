@@ -62,7 +62,7 @@ jobs:
           # schema (including custom OAuth provider metadata).
           version: 2.111.0
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.9.0
 
