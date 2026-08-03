@@ -16,7 +16,7 @@ test("staff self-service correction never exposes management decisions", async (
   ).toBeVisible();
 });
 
-test("platform owner pilot can open platform administration", async ({ page }) => {
+test("platform owner can create a customer workspace from a private plan", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: "Open local guided pilot" }).click();
   await page.goto("/platform/tenants");
@@ -24,4 +24,15 @@ test("platform owner pilot can open platform administration", async ({ page }) =
   await expect(
     page.getByRole("heading", { name: "Every organization in one place" })
   ).toBeVisible();
+
+  await page.getByRole("button", { name: "Add organization" }).click();
+  await expect(page.getByLabel("Private plan")).toHaveValue("90000000-0000-4000-8000-000000000001");
+  await expect(page.getByRole("option", { name: "Essential Monthly" })).toHaveCount(1);
+  await page.getByLabel("Display name").fill("Arooj Campus");
+  await page.getByLabel("Legal name").fill("Arooj Education Services");
+  await page.getByLabel("Organization code").fill("arooj-campus");
+  await page.getByRole("button", { name: "Create onboarding workspace" }).click();
+
+  await expect(page.getByRole("status")).toContainText("Organization created in onboarding state.");
+  await expect(page.getByRole("heading", { name: "Arooj Campus" })).toBeVisible();
 });

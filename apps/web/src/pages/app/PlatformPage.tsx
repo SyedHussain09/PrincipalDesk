@@ -1,4 +1,4 @@
-import { useMemo, useState, type SyntheticEvent } from "react";
+import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
@@ -183,6 +183,7 @@ export default function PlatformPage() {
     return days <= 30;
   }).length;
   const selectedTenant = snapshot.tenants.find((tenant) => tenant.id === selectedTenantId) ?? null;
+  const activePlans = snapshot.plans.filter((plan) => plan.isActive);
 
   return (
     <main className="workspace-main platform-page">
@@ -208,7 +209,11 @@ export default function PlatformPage() {
               WhatsApp
             </a>
           </Button>
-          <Button onClick={() => setShowCreateTenant(true)}>
+          <Button
+            disabled={activePlans.length === 0}
+            onClick={() => setShowCreateTenant(true)}
+            title={activePlans.length === 0 ? "No active private plan is available" : undefined}
+          >
             <Plus aria-hidden="true" size={17} />
             Add organization
           </Button>
@@ -261,7 +266,7 @@ export default function PlatformPage() {
           busy={mutation.isPending}
           onCancel={() => setShowCreateTenant(false)}
           onSubmit={(input) => mutation.mutate({ kind: "create-tenant", input })}
-          plans={snapshot.plans}
+          plans={activePlans}
         />
       ) : null}
 
@@ -575,6 +580,15 @@ function PlanWorkspace({
         <StatusBadge tone="positive">Not public</StatusBadge>
       </div>
       <div className="platform-plan-grid">
+        {snapshot.plans.length === 0 ? (
+          <div className="platform-empty-state" role="status">
+            <strong>No private plans are available</strong>
+            <p>
+              The production catalogue has not been initialized. Refresh after the database
+              migration completes or contact PrincipalDesk support.
+            </p>
+          </div>
+        ) : null}
         {snapshot.plans.map((plan) => (
           <article key={plan.id}>
             <span className="icon-frame">
@@ -805,18 +819,30 @@ function HealthWorkspace() {
     ["Privileged-account MFA", "ready", "TOTP enrollment and sign-in challenge"],
     [
       "Supabase runtime",
-      productionRuntime ? "configured" : "required",
-      "Production URL/key configured; live migration smoke test is a release gate"
+      productionRuntime ? "connected" : "required",
+      "Production authentication, tenant data and private Storage"
     ],
     [
       "Netlify runtime",
-      productionRuntime ? "configured" : "required",
-      "Production Netlify subdomain configured; deployment verification is a release gate"
+      productionRuntime ? "live" : "required",
+      "Production subdomain, security headers, PWA and atomic deployment"
     ],
     ["Browser source privacy", "ready", "Production source maps are disabled"],
-    ["Automated backups", "required", "PITR policy and restore drill"],
-    ["Monitoring", "required", "Error, uptime and alert destinations"],
-    ["Legal approval", "required", "Terms, privacy and final support/security contacts"],
+    [
+      "Encrypted backups",
+      productionRuntime ? "active" : "required",
+      "Database, Auth and Storage export with isolated restore verification"
+    ],
+    [
+      "Monitoring",
+      productionRuntime ? "active" : "required",
+      "Public site, authentication health and production incident alerts"
+    ],
+    [
+      "Public policies",
+      productionRuntime ? "published" : "required",
+      "Terms, privacy, security and support contacts are available"
+    ],
     [
       "Signed Android release",
       androidReady ? "published" : "required",
@@ -985,6 +1011,10 @@ function CreateTenantPanel({
   const selectedPlan = useMemo(() => plans.find((plan) => plan.id === planId), [planId, plans]);
   const [renewsOn, setRenewsOn] = useState("");
 
+  useEffect(() => {
+    if (!planId && plans[0]) setPlanId(plans[0].id);
+  }, [planId, plans]);
+
   const submit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     onSubmit({
@@ -1040,6 +1070,11 @@ function CreateTenantPanel({
         <label>
           Private plan
           <select onChange={(event) => setPlanId(event.target.value)} required value={planId}>
+            {plans.length === 0 ? (
+              <option disabled value="">
+                No active private plan available
+              </option>
+            ) : null}
             {plans.map((plan) => (
               <option key={plan.id} value={plan.id}>
                 {plan.name}
