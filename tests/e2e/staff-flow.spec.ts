@@ -36,5 +36,7 @@ test("platform owner can create a customer workspace from a private plan", async
   await expect(
     page.getByRole("status").filter({ hasText: "Organization created in onboarding state." })
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Arooj Campus" })).toBeVisible();
+  await expect(
+    page.locator(".tenant-card-grid article").filter({ hasText: "Arooj Campus" })
+  ).toContainText("Essential Monthly");
 });
