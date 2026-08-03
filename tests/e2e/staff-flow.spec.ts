@@ -33,6 +33,8 @@ test("platform owner can create a customer workspace from a private plan", async
   await page.getByLabel("Organization code").fill("arooj-campus");
   await page.getByRole("button", { name: "Create onboarding workspace" }).click();
 
-  await expect(page.getByRole("status")).toContainText("Organization created in onboarding state.");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Organization created in onboarding state." })
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Arooj Campus" })).toBeVisible();
 });
