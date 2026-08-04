@@ -79,6 +79,7 @@ const requiredEvidence = [
   ["Realtime attendance publication", /supabase_realtime\s+add\s+table\s+public\.attendance_days/i],
   ["support-session expiry", /expire_support_sessions/],
   ["production system role catalogue", /production_system_role_catalogue_incomplete/],
+  ["production tenant workspace bootstrap", /production_tenant_workspace_bootstrap_incomplete/],
   [
     "production tenant-owner permission catalogue",
     /production_tenant_owner_permissions_incomplete/

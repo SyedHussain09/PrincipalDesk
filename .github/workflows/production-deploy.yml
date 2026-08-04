@@ -82,6 +82,8 @@ jobs:
           test "$SYSTEM_ROLE_COUNT" = "5"
           OWNER_PERMISSION_CATALOGUE_COMPLETE="$(psql "$DB_URL" -Atc "select (select count(*) from public.role_permissions rp join public.roles r on r.id = rp.role_id where r.tenant_id is null and r.code = 'TENANT_OWNER' and r.is_system and r.archived_at is null) = (select count(*) from public.permissions)")"
           test "$OWNER_PERMISSION_CATALOGUE_COMPLETE" = "t"
+          TENANTS_WITHOUT_BRANCHES="$(psql "$DB_URL" -Atc "select count(*) from public.tenants t where t.archived_at is null and not exists (select 1 from public.branches b where b.tenant_id = t.id and b.archived_at is null)")"
+          test "$TENANTS_WITHOUT_BRANCHES" = "0"
 
       - name: Build the protected production bundle
         env:

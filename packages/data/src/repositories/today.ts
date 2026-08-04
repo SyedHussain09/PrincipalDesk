@@ -79,7 +79,7 @@ export async function fetchTodayWorkspace(
       .eq("tenant_id", tenantId)
       .eq("branch_id", branchId)
       .eq("local_date", localDate)
-      .single(),
+      .maybeSingle(),
     supabase
       .from("current_staff_status")
       .select("*")
@@ -101,7 +101,7 @@ export async function fetchTodayWorkspace(
       .eq("branch_id", branchId)
       .order("period_start", { ascending: false })
       .limit(1)
-      .single()
+      .maybeSingle()
   ]);
 
   for (const response of [summaryResponse, staffResponse, attentionResponse, payrollResponse]) {
@@ -110,21 +110,24 @@ export async function fetchTodayWorkspace(
     }
   }
 
-  const summaryRow = todaySummaryRowSchema.parse(summaryResponse.data);
+  const refreshedAt = new Date().toISOString();
+  const summaryRow = summaryResponse.data
+    ? todaySummaryRowSchema.parse(summaryResponse.data)
+    : null;
   const summary: TodaySummary = {
-    localDate: summaryRow.local_date,
-    expected: summaryRow.expected_count,
-    present: summaryRow.present_count,
-    late: summaryRow.late_count,
-    absent: summaryRow.absent_count,
-    onLeave: summaryRow.leave_count,
-    missingCheckIn: summaryRow.missing_check_in_count,
-    missingCheckOut: summaryRow.missing_check_out_count,
-    pendingLeave: summaryRow.pending_leave_count,
-    openCorrections: summaryRow.open_correction_count,
-    offlinePending: summaryRow.offline_pending_count,
-    payrollBlocking: summaryRow.payroll_blocking_count,
-    lastUpdatedAt: summaryRow.refreshed_at
+    localDate: summaryRow?.local_date ?? localDate,
+    expected: summaryRow?.expected_count ?? 0,
+    present: summaryRow?.present_count ?? 0,
+    late: summaryRow?.late_count ?? 0,
+    absent: summaryRow?.absent_count ?? 0,
+    onLeave: summaryRow?.leave_count ?? 0,
+    missingCheckIn: summaryRow?.missing_check_in_count ?? 0,
+    missingCheckOut: summaryRow?.missing_check_out_count ?? 0,
+    pendingLeave: summaryRow?.pending_leave_count ?? 0,
+    openCorrections: summaryRow?.open_correction_count ?? 0,
+    offlinePending: summaryRow?.offline_pending_count ?? 0,
+    payrollBlocking: summaryRow?.payroll_blocking_count ?? 0,
+    lastUpdatedAt: summaryRow?.refreshed_at ?? refreshedAt
   };
 
   const staff: StaffTodayStatus[] = z
@@ -156,19 +159,19 @@ export async function fetchTodayWorkspace(
       payrollImpacting: row.payroll_impacting
     }));
 
-  const payrollRow = payrollRowSchema.parse(payrollResponse.data);
+  const payrollRow = payrollResponse.data ? payrollRowSchema.parse(payrollResponse.data) : null;
   return {
     summary,
     staff,
     attention: rankAttentionItems(attention),
     payroll: {
-      periodId: payrollRow.period_id,
-      label: payrollRow.label,
-      state: payrollRow.state,
-      resolvedDays: payrollRow.resolved_days,
-      totalDays: payrollRow.total_days,
-      blockingCases: payrollRow.blocking_cases,
-      isStale: payrollRow.is_stale
+      periodId: payrollRow?.period_id ?? "",
+      label: payrollRow?.label ?? "Payroll setup pending",
+      state: payrollRow?.state ?? "not_started",
+      resolvedDays: payrollRow?.resolved_days ?? 0,
+      totalDays: payrollRow?.total_days ?? 0,
+      blockingCases: payrollRow?.blocking_cases ?? 0,
+      isStale: payrollRow?.is_stale ?? false
     }
   };
 }

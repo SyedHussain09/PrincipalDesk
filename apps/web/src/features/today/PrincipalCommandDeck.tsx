@@ -18,6 +18,7 @@ export function PrincipalCommandDeck({
 }) {
   const attendancePercent = percentage(summary.present, summary.expected);
   const payrollPercent = percentage(payroll.resolvedDays, payroll.totalDays);
+  const payrollDestination = payroll.periodId ? `/app/payroll/${payroll.periodId}` : "/app/payroll";
 
   return (
     <section className="command-deck" aria-labelledby="command-deck-title">
@@ -69,7 +70,11 @@ export function PrincipalCommandDeck({
           >
             <span style={{ width: `${payrollPercent}%` }} />
           </span>
-          <small>{payroll.blockingCases} blocking case</small>
+          <small>
+            {payroll.periodId
+              ? `${payroll.blockingCases} blocking case`
+              : "Set up the first payroll period"}
+          </small>
         </div>
       </div>
 
@@ -90,7 +95,7 @@ export function PrincipalCommandDeck({
           </span>
           <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
-        <Link to={`/app/payroll/${payroll.periodId}`}>
+        <Link to={payrollDestination}>
           <Landmark size={17} aria-hidden="true" />
           <span>
             <strong>Payroll</strong>

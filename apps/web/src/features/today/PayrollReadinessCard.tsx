@@ -8,7 +8,9 @@ export function PayrollReadinessCard({ payroll }: { payroll: PayrollReadiness })
   const { t } = useTranslation();
   const resolvedPercent =
     payroll.totalDays === 0 ? 0 : Math.round((payroll.resolvedDays / payroll.totalDays) * 100);
-  const ready = payroll.blockingCases === 0 && !payroll.isStale;
+  const configured = Boolean(payroll.periodId);
+  const ready = configured && payroll.blockingCases === 0 && !payroll.isStale;
+  const payrollDestination = configured ? `/app/payroll/${payroll.periodId}` : "/app/payroll";
 
   return (
     <section className="payroll-readiness">
@@ -20,14 +22,19 @@ export function PayrollReadinessCard({ payroll }: { payroll: PayrollReadiness })
           <span className="eyebrow">{t("today.payrollReadiness")}</span>
           <h2>{payroll.label}</h2>
         </div>
-        <StatusBadge tone={ready ? "positive" : "warning"}>
-          {ready ? t("today.ready") : t("today.needsResolution")}
+        <StatusBadge tone={ready ? "positive" : configured ? "warning" : "neutral"}>
+          {configured ? (ready ? t("today.ready") : t("today.needsResolution")) : "Setup required"}
         </StatusBadge>
       </div>
       <div className="payroll-readiness__progress">
         <div>
           <span>
-            {t("today.daysResolved", { resolved: payroll.resolvedDays, total: payroll.totalDays })}
+            {configured
+              ? t("today.daysResolved", {
+                  resolved: payroll.resolvedDays,
+                  total: payroll.totalDays
+                })
+              : "Create the first payroll period to begin"}
           </span>
           <strong>{resolvedPercent}%</strong>
         </div>
@@ -42,10 +49,12 @@ export function PayrollReadinessCard({ payroll }: { payroll: PayrollReadiness })
           ) : (
             <CheckCircle2 size={16} aria-hidden="true" />
           )}
-          {t("today.blockingCases", { count: payroll.blockingCases })}
+          {configured
+            ? t("today.blockingCases", { count: payroll.blockingCases })
+            : "No payroll period configured"}
         </span>
         <Button asChild variant="secondary" size="compact">
-          <Link to={`/app/payroll/${payroll.periodId}`}>
+          <Link to={payrollDestination}>
             {t("common.open")}
             <ArrowRight size={15} aria-hidden="true" />
           </Link>

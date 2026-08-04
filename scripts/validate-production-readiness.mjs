@@ -94,6 +94,7 @@ for (const file of [
   "supabase/migrations/202607300006_release_distribution.sql",
   "supabase/migrations/202608010008_privileged_mfa_enforcement.sql",
   "supabase/migrations/202608040012_production_system_role_catalogue.sql",
+  "supabase/migrations/202608050013_bootstrap_tenant_workspaces.sql",
   "supabase/functions/invite-tenant-owner/index.ts",
   "apps/web/public/releases/latest.json",
   "docs/operations/backup-restore.md",
