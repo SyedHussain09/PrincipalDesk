@@ -12,6 +12,10 @@ const tests = readdirSync(testDirectory)
   .filter((name) => name.endsWith(".sql"))
   .map((name) => readFileSync(new URL(name, testDirectory), "utf8"))
   .join("\n");
+const edgeHttp = readFileSync(
+  new URL("../supabase/functions/_shared/http.ts", import.meta.url),
+  "utf8"
+);
 
 const failures = [];
 const tables = new Map();
@@ -84,6 +88,18 @@ const requiredEvidence = [
 for (const [label, pattern] of requiredEvidence) {
   const corpus = label.includes("test") ? tests : sql;
   if (!pattern.test(corpus)) failures.push(`missing ${label}`);
+}
+
+for (const requiredHeader of [
+  "authorization",
+  "x-client-info",
+  "apikey",
+  "content-type",
+  "x-retry-count"
+]) {
+  if (!edgeHttp.toLowerCase().includes(requiredHeader)) {
+    failures.push(`Edge Function CORS policy is missing ${requiredHeader}`);
+  }
 }
 
 if (tables.size < 50) failures.push(`expected at least 50 public tables, found ${tables.size}`);

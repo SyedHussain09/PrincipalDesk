@@ -1,6 +1,7 @@
 export const corsHeaders = {
   "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") ?? "http://localhost:5173",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-device-token",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-retry-count, x-device-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   Vary: "Origin"
 };

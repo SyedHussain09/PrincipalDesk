@@ -38,6 +38,7 @@ import {
 } from "@nizamhq/data";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useWorkspace } from "../../app/providers/WorkspaceProvider";
+import { runtimeConfig } from "../../app/runtimeConfig";
 import { ErrorState } from "../../components/ErrorState";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { CaptureDialog, type CaptureValues } from "../../features/operations/CaptureDialog";
@@ -250,7 +251,14 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       if (pilotMode) return;
       if (!supabase || !tenantId) throw new Error("workspace_not_ready");
       if (kind === "payroll") await generateLatestPayrollDraft(supabase, tenantId);
-      else await requestReportExport(supabase, tenantId, "daily_attendance", "csv");
+      else
+        await requestReportExport(
+          supabase,
+          tenantId,
+          "daily_attendance",
+          "csv",
+          runtimeConfig.supabase
+        );
     },
     onSuccess: (_data, kind) => {
       setNotice(

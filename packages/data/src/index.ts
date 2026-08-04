@@ -1,4 +1,5 @@
 export * from "./demo";
+export * from "./edgeFunctions";
 export * from "./offlineQueue";
 export * from "./pilotOperations";
 export * from "./platform";

@@ -18,6 +18,7 @@ import { Button, StatusBadge } from "@nizamhq/ui";
 import { businessConfig, createWhatsAppUrl } from "@nizamhq/config";
 import {
   createPlatformTenant,
+  EdgeFunctionInvocationError,
   fetchPlatformCommercialSnapshot,
   getPilotPlatformCommercialSnapshot,
   invitePlatformTenantOwner,
@@ -92,6 +93,30 @@ function formatPkr(paisa: number): string {
   }).format(paisa / 100);
 }
 
+function invitationFailureNotice(error: unknown): string {
+  if (!(error instanceof EdgeFunctionInvocationError)) {
+    return "The invitation could not be sent. No owner access was created.";
+  }
+
+  const reference = error.requestId ? ` Reference: ${error.requestId}.` : "";
+  if (error.code === "platform_admin_mfa_required") {
+    return `Confirm your administrator MFA session, then send the invitation again.${reference}`;
+  }
+  if (error.code === "platform_admin_required" || error.code === "authentication_required") {
+    return `Your administrator session has expired. Sign in again, then resend.${reference}`;
+  }
+  if (error.code === "owner_invitation_failed") {
+    return `Supabase could not deliver this invitation. Check whether the address already has an account, then retry.${reference}`;
+  }
+  if (error.code === "owner_access_setup_failed") {
+    return `The email was not sent because tenant access could not be prepared safely.${reference}`;
+  }
+  if (error.code === "edge_function_unreachable") {
+    return "The invitation service could not be reached. Check the connection and try again.";
+  }
+  return `The invitation could not be sent. No owner access was created.${reference}`;
+}
+
 export default function PlatformPage() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -131,7 +156,7 @@ export default function PlatformPage() {
       } else if (action.kind === "plan") {
         await updatePlatformPlan(supabase, action.input);
       } else if (action.kind === "invite") {
-        await invitePlatformTenantOwner(supabase, action.input);
+        await invitePlatformTenantOwner(supabase, action.input, runtimeConfig.supabase);
       } else {
         await createPlatformTenant(supabase, action.input);
       }
@@ -146,7 +171,7 @@ export default function PlatformPage() {
             : action.kind === "plan"
               ? "Private plan limits and modules updated."
               : action.kind === "invite"
-                ? "Secure owner invitation sent."
+                ? "Invitation email accepted for delivery. Ask the owner to check Inbox and Spam."
                 : "Commercial status updated.";
       setNotice(message);
       if (action.kind === "payment") setPaymentSubscriptionId(null);
@@ -154,7 +179,13 @@ export default function PlatformPage() {
       if (action.kind === "plan") setEditingPlanId(null);
       if (action.kind === "invite") setInviteTenantId(null);
     },
-    onError: () => setNotice("The change could not be saved. No status was changed.")
+    onError: (error, action) => {
+      if (action.kind === "invite") {
+        setNotice(invitationFailureNotice(error));
+        return;
+      }
+      setNotice("The change could not be saved. No status was changed.");
+    }
   });
 
   const section = pathname.includes("/subscriptions")

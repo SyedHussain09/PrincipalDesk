@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { invokeAuthenticatedEdgeFunction, type EdgeFunctionRuntimeConfig } from "./edgeFunctions";
 
 export type TenantCommercialState =
   "onboarding" | "active" | "restricted" | "suspended" | "archived";
@@ -357,12 +358,10 @@ export async function updatePlatformPlan(
 
 export async function invitePlatformTenantOwner(
   client: SupabaseClient,
-  input: InviteTenantOwnerInput
+  input: InviteTenantOwnerInput,
+  runtime: EdgeFunctionRuntimeConfig
 ): Promise<string> {
-  const { data, error } = await client.functions.invoke("invite-tenant-owner", {
-    body: input
-  });
-  ensure(error, "invite_tenant_owner");
+  const data = await invokeAuthenticatedEdgeFunction(client, runtime, "invite-tenant-owner", input);
   return z.object({ userId: z.string() }).parse(data).userId;
 }
 

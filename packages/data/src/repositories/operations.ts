@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { invokeAuthenticatedEdgeFunction, type EdgeFunctionRuntimeConfig } from "../edgeFunctions";
 
 export const operationsModuleKeys = [
   "attendance",
@@ -735,12 +736,15 @@ export async function requestReportExport(
   client: SupabaseClient,
   tenantId: string,
   reportKey: string,
-  format: "csv" | "xlsx" | "pdf"
+  format: "csv" | "xlsx" | "pdf",
+  runtime: EdgeFunctionRuntimeConfig
 ): Promise<void> {
-  const { error } = await client.functions.invoke("export-report", {
-    body: { tenantId, reportKey, format, filters: {} }
+  await invokeAuthenticatedEdgeFunction(client, runtime, "export-report", {
+    tenantId,
+    reportKey,
+    format,
+    filters: {}
   });
-  check(error, "report_export");
 }
 
 const notificationSchema = z.object({
