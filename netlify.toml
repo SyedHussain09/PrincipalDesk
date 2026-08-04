@@ -15,6 +15,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
+    Cache-Control = "no-store, max-age=0, must-revalidate"
     Content-Security-Policy = "default-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
     Cross-Origin-Opener-Policy = "same-origin"
     Cross-Origin-Resource-Policy = "same-origin"
@@ -32,16 +33,6 @@
 
 [[headers]]
   for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-store, max-age=0, must-revalidate"
-
-[[headers]]
-  for = "/"
-  [headers.values]
-    Cache-Control = "no-store, max-age=0, must-revalidate"
-
-[[headers]]
-  for = "/index.html"
   [headers.values]
     Cache-Control = "no-store, max-age=0, must-revalidate"
 

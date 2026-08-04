@@ -186,6 +186,27 @@ jobs:
           grep -Eiq '^strict-transport-security:' "$HEADERS"
           grep -Eiq '^x-frame-options: DENY' "$HEADERS"
 
+          APP_HEADERS="$RUNNER_TEMP/principaldesk-app-headers.txt"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --max-time 25 --dump-header "$APP_HEADERS" "$PRODUCTION_URL/login" \
+            --output /dev/null
+          grep -Eiq '^cache-control:.*no-store' "$APP_HEADERS"
+
+          SW_HEADERS="$RUNNER_TEMP/principaldesk-service-worker-headers.txt"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --max-time 25 --dump-header "$SW_HEADERS" "$PRODUCTION_URL/sw.js" \
+            --output /dev/null
+          grep -Eiq '^cache-control:.*no-store' "$SW_HEADERS"
+
+          ENTRY_PATH="$(curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --max-time 25 "$PRODUCTION_URL/" | grep -oE 'src="/assets/[^"]+\.js"' | head -n 1 | cut -d '"' -f 2)"
+          test -n "$ENTRY_PATH"
+          ASSET_HEADERS="$RUNNER_TEMP/principaldesk-asset-headers.txt"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --max-time 25 --dump-header "$ASSET_HEADERS" "$PRODUCTION_URL$ENTRY_PATH" \
+            --output /dev/null
+          grep -Eiq '^cache-control:.*immutable' "$ASSET_HEADERS"
+
       - name: Record deployment evidence
         shell: bash
         run: |
