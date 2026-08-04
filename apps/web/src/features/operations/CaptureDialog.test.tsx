@@ -22,4 +22,30 @@ describe("CaptureDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add staff member" }));
     expect(onAddStaff).toHaveBeenCalledOnce();
   });
+
+  it("preselects the first staff member and current local time", () => {
+    render(
+      <CaptureDialog
+        busy={false}
+        onAddStaff={() => undefined}
+        onOpenChange={() => undefined}
+        onSubmit={() => Promise.resolve()}
+        open
+        staff={[
+          {
+            id: "staff-1",
+            title: "Falak Iftikhar",
+            description: "STF-001",
+            status: "expected",
+            tone: "neutral",
+            metadata: []
+          }
+        ]}
+      />
+    );
+
+    expect(screen.getAllByRole("combobox")[0]).toHaveValue("staff-1");
+    expect(screen.getByDisplayValue("Falak Iftikhar")).toBeInTheDocument();
+    expect(document.querySelector('input[type="datetime-local"]')).not.toHaveValue("");
+  });
 });

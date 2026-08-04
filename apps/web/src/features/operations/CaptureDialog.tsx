@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock3, UserRoundPlus, X } from "lucide-react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@nizamhq/ui";
@@ -14,6 +15,12 @@ const captureSchema = z.object({
 });
 
 export type CaptureValues = z.infer<typeof captureSchema>;
+
+function localDateTimeValue() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
 
 export function CaptureDialog({
   open,
@@ -32,6 +39,7 @@ export function CaptureDialog({
 }) {
   const {
     register,
+    reset,
     handleSubmit,
     formState: { errors }
   } = useForm<CaptureValues>({
@@ -39,10 +47,20 @@ export function CaptureDialog({
     defaultValues: {
       staffId: staff[0]?.id ?? "",
       eventType: "check_in",
-      occurredAt: "",
+      occurredAt: localDateTimeValue(),
       reason: ""
     }
   });
+
+  useEffect(() => {
+    if (!open || staff.length === 0) return;
+    reset({
+      staffId: staff[0]?.id ?? "",
+      eventType: "check_in",
+      occurredAt: localDateTimeValue(),
+      reason: ""
+    });
+  }, [open, reset, staff]);
 
   return (
     <Dialog.Root onOpenChange={onOpenChange} open={open}>

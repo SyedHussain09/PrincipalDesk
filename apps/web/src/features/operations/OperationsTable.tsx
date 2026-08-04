@@ -8,8 +8,8 @@ import {
   useReactTable,
   type SortingState
 } from "@tanstack/react-table";
-import { ArrowDownAZ, ChevronRight, Search } from "lucide-react";
-import { StatusBadge } from "@nizamhq/ui";
+import { ArrowDownAZ, ChevronRight, Inbox, Search } from "lucide-react";
+import { Button, StatusBadge } from "@nizamhq/ui";
 import type { OperationsRecord, RecordTone } from "@nizamhq/data";
 
 const toneMap: Record<RecordTone, "positive" | "warning" | "danger" | "info" | "neutral"> = {
@@ -25,11 +25,18 @@ const columnHelper = createColumnHelper<OperationsRecord>();
 export function OperationsTable({
   records,
   selectedId,
-  onSelect
+  onSelect,
+  emptyState
 }: {
   records: OperationsRecord[];
   selectedId: string | null;
   onSelect: (record: OperationsRecord) => void;
+  emptyState?: {
+    title: string;
+    description: string;
+    actionLabel?: string;
+    onAction?: () => void;
+  };
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -138,9 +145,25 @@ export function OperationsTable({
       </div>
       {table.getRowModel().rows.length === 0 ? (
         <div className="operations-empty">
-          <Search size={20} aria-hidden="true" />
-          <strong>No matching records</strong>
-          <p>Clear the search to return to the full operational list.</p>
+          {globalFilter ? (
+            <Search size={20} aria-hidden="true" />
+          ) : (
+            <Inbox size={20} aria-hidden="true" />
+          )}
+          <strong>
+            {globalFilter ? "No matching records" : (emptyState?.title ?? "No records yet")}
+          </strong>
+          <p>
+            {globalFilter
+              ? "Try a different search or clear the field to see every record."
+              : (emptyState?.description ??
+                "Records will appear here when daily operations begin.")}
+          </p>
+          {!globalFilter && emptyState?.actionLabel && emptyState.onAction ? (
+            <Button onClick={emptyState.onAction} size="compact">
+              {emptyState.actionLabel}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </section>

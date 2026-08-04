@@ -513,6 +513,71 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
   const isKiosk = pathname.endsWith("/kiosk");
   const isImport = pathname.endsWith("/imports") || (module === "people" && view === "imports");
   const replacesRecords = moduleViewReplacesRecords(module, pathname, view);
+  const emptyState = isSelfService
+    ? {
+        title: "No personal records yet",
+        description:
+          "Your attendance, approved leave, and payslips will appear here as your organization begins using PrincipalDesk."
+      }
+    : module === "attendance"
+      ? {
+          title: "Attendance starts with your staff directory",
+          description:
+            "Add the first staff member, then record a verified check-in or checkout from this workspace.",
+          actionLabel: "Add staff member",
+          onAction: () => void navigate("/app/people?compose=staff")
+        }
+      : module === "people"
+        ? {
+            title: "Build your staff directory",
+            description:
+              "Create the first staff record with its contract, designation, salary foundation, and standard shift.",
+            actionLabel: "Add first staff member",
+            onAction: () => setAddStaffOpen(true)
+          }
+        : module === "payroll"
+          ? {
+              title: "No payroll draft has been generated",
+              description:
+                (setupQuery.data?.staffCount ?? 0) > 0
+                  ? "The current pay period is ready. Generate the first explainable payroll draft."
+                  : "Add at least one contracted staff member before generating payroll.",
+              actionLabel:
+                (setupQuery.data?.staffCount ?? 0) > 0
+                  ? "Generate payroll draft"
+                  : "Add staff member",
+              onAction: () => {
+                if ((setupQuery.data?.staffCount ?? 0) > 0) action.mutate("payroll");
+                else void navigate("/app/people?compose=staff");
+              }
+            }
+          : module === "exceptions"
+            ? {
+                title: "No decisions need attention",
+                description:
+                  "This is a healthy state. Attendance and leave cases will appear here only when a documented decision is required."
+              }
+            : module === "calendar"
+              ? {
+                  title: "No policy records are visible",
+                  description:
+                    "Use the safe simulator to review attendance rules without changing live records.",
+                  actionLabel: "Run policy simulator",
+                  onAction: () => setSimulatorOpen(true)
+                }
+              : module === "governance"
+                ? {
+                    title: "No audit activity yet",
+                    description:
+                      "Accountable changes and private export activity will appear after your team begins operating."
+                  }
+                : {
+                    title: "Administration setup is incomplete",
+                    description:
+                      "Open the guided checklist to finish the organization settings required for launch.",
+                    actionLabel: "Open setup checklist",
+                    onAction: () => setSetupOpen(true)
+                  };
 
   const heading = isSelfService
     ? {
@@ -688,6 +753,7 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       {!isKiosk && !isImport && !replacesRecords ? (
         <div className="operations-grid">
           <OperationsTable
+            emptyState={emptyState}
             onSelect={(record) => {
               setSelectedId(record.id);
               if (module === "people") void navigate(`/app/people/${record.id}`);
