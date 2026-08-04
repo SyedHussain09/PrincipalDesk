@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(3);
+select plan(7);
 
 set local role authenticated;
 select set_config(
@@ -43,6 +43,53 @@ select is(
   ),
   'MAIN-01:Main Campus',
   'The default branch has a professional production identity'
+);
+
+select is(
+  (
+    select count(*)
+    from public.shift_templates shift
+    join public.tenants tenant on tenant.id = shift.tenant_id
+    where tenant.slug = 'bootstrap-academy-test'
+      and shift.archived_at is null
+  ),
+  1::bigint,
+  'A new tenant receives a usable default work schedule'
+);
+
+select is(
+  (
+    select count(*)
+    from public.policy_versions policy
+    join public.tenants tenant on tenant.id = policy.tenant_id
+    where tenant.slug = 'bootstrap-academy-test'
+      and policy.state = 'active'
+      and policy.archived_at is null
+  ),
+  1::bigint,
+  'A new tenant receives an active attendance policy'
+);
+
+select is(
+  (
+    select count(*)
+    from public.payroll_periods period
+    join public.tenants tenant on tenant.id = period.tenant_id
+    where tenant.slug = 'bootstrap-academy-test'
+      and period.state = 'open'
+      and period.archived_at is null
+  ),
+  1::bigint,
+  'A new tenant receives an open payroll period'
+);
+
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.onboard_staff_member(uuid,uuid,text,text,text,date,bigint,text,text)',
+    'EXECUTE'
+  ),
+  'Authenticated tenant managers can call the guarded staff onboarding RPC'
 );
 
 select * from finish();

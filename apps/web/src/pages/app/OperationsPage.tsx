@@ -5,7 +5,6 @@ import {
   CalendarClock,
   Check,
   ClipboardCheck,
-  Download,
   FileBarChart2,
   FileSpreadsheet,
   Fingerprint,
@@ -24,9 +23,11 @@ import { Button, StatusBadge } from "@nizamhq/ui";
 import {
   fetchOperationsSnapshot,
   fetchSelfServiceSnapshot,
+  fetchWorkspaceSetupState,
   generateLatestPayrollDraft,
   getPilotOperationsSnapshot,
   getPilotSelfServiceSnapshot,
+  onboardStaffMember,
   queueAttendanceEvent,
   requestReportExport,
   reviewAttentionItem,
@@ -42,10 +43,12 @@ import { runtimeConfig } from "../../app/runtimeConfig";
 import { ErrorState } from "../../components/ErrorState";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { CaptureDialog, type CaptureValues } from "../../features/operations/CaptureDialog";
+import { AddStaffDialog, type AddStaffValues } from "../../features/operations/AddStaffDialog";
 import { ImportPanel } from "../../features/operations/ImportPanel";
 import { KioskPanel } from "../../features/operations/KioskPanel";
 import { ModuleViewPanel } from "../../features/operations/ModuleViewPanel";
 import { OperationsTable } from "../../features/operations/OperationsTable";
+import { WorkspaceLaunchpad } from "../../features/operations/WorkspaceLaunchpad";
 
 type ModulePresentation = {
   eyebrow: string;
@@ -111,7 +114,7 @@ const presentations: Record<OperationsModuleKey, ModulePresentation> = {
     title: "People",
     description:
       "Employment records, effective contracts, salary components, and private documents.",
-    action: "Download import template",
+    action: "Add staff member",
     tabs: [
       { label: "Directory", to: "/app/people" },
       { label: "Contracts", to: "/app/people?view=contracts" },
@@ -167,17 +170,6 @@ const moduleIcons = {
   administration: SlidersHorizontal
 } satisfies Record<OperationsModuleKey, typeof ClipboardCheck>;
 
-function downloadStaffTemplate() {
-  const content =
-    "staff_code,full_name,work_email,branch_code,designation,joined_on,base_salary_pkr\nHLN-025,Ayesha Fatima,ayesha.fatima@example.invalid,ARO-01,Teacher,2026-08-01,90000\n";
-  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "principaldesk-staff-import-template.csv";
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 function downloadPilotReport() {
   const content =
     "report,generated_at,scope\nDaily attendance," +
@@ -211,6 +203,7 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
     params.id ?? params.staffId ?? params.period ?? null
   );
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [simulatorOpen, setSimulatorOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -228,6 +221,16 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
     }
   }, [isSelfService, pathname, search]);
 
+  useEffect(() => {
+    if (
+      !isSelfService &&
+      module === "people" &&
+      new URLSearchParams(search).get("compose") === "staff"
+    ) {
+      setAddStaffOpen(true);
+    }
+  }, [isSelfService, module, search]);
+
   const snapshotQuery = useQuery({
     queryKey,
     enabled: Boolean(tenantId && branchId && (pilotMode || supabase)),
@@ -239,6 +242,61 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       if (!supabase || !tenantId || !branchId) throw new Error("workspace_not_ready");
       if (isSelfService) return fetchSelfServiceSnapshot(supabase, tenantId);
       return fetchOperationsSnapshot(supabase, module, tenantId, branchId);
+    }
+  });
+
+  const setupQuery = useQuery({
+    queryKey: ["workspace-setup", tenantId, branchId],
+    enabled: Boolean(!isSelfService && tenantId && branchId && (pilotMode || supabase)),
+    queryFn: () => {
+      if (pilotMode) {
+        return Promise.resolve({
+          branchReady: true,
+          staffCount: 24,
+          contractedStaffCount: 24,
+          shiftCount: 2,
+          activePolicyCount: 1,
+          openPayrollPeriodCount: 1
+        });
+      }
+      if (!supabase || !tenantId || !branchId) throw new Error("workspace_not_ready");
+      return fetchWorkspaceSetupState(supabase, tenantId, branchId);
+    }
+  });
+
+  const addStaff = useMutation({
+    mutationFn: async (values: AddStaffValues) => {
+      if (!supabase || !tenantId || !branchId) throw new Error("workspace_not_ready");
+      return onboardStaffMember(supabase, {
+        tenantId,
+        branchId,
+        fullName: values.fullName,
+        staffCode: values.staffCode,
+        roleLabel: values.roleLabel,
+        joinedOn: values.joinedOn,
+        baseSalaryPkr: Number(values.baseSalaryPkr),
+        workEmail: values.workEmail,
+        phone: values.phone
+      });
+    },
+    onSuccess: (staff) => {
+      setAddStaffOpen(false);
+      setNotice(
+        `${staff.fullName} was created with a contract and shift. Attendance is ready to use.`
+      );
+      void queryClient.invalidateQueries({ queryKey: ["operations"] });
+      void queryClient.invalidateQueries({ queryKey: ["workspace-setup"] });
+      if (module === "people" && new URLSearchParams(search).get("compose") === "staff") {
+        void navigate("/app/people", { replace: true });
+      }
+    },
+    onError: (error) => {
+      const duplicate = error instanceof Error && error.message.includes("23505");
+      setNotice(
+        duplicate
+          ? "That staff code or work email is already in use. Choose a unique value and retry."
+          : "The staff member was not created. Nothing was changed; verify your access and the entered details."
+      );
     }
   });
 
@@ -490,11 +548,12 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
         void navigate(`/app/exceptions/${first.id}`);
       } else setNotice("There are no open cases to review.");
     } else if (module === "calendar") setSimulatorOpen(true);
-    else if (module === "people") {
-      downloadStaffTemplate();
-      setNotice("Staff import template downloaded with the required normalized fields.");
-    } else if (module === "payroll") action.mutate("payroll");
-    else if (module === "governance") action.mutate("export");
+    else if (module === "people") setAddStaffOpen(true);
+    else if (module === "payroll") {
+      if ((setupQuery.data?.staffCount ?? 0) === 0) {
+        void navigate("/app/people?compose=staff");
+      } else action.mutate("payroll");
+    } else if (module === "governance") action.mutate("export");
     else setSetupOpen((value) => !value);
   }
 
@@ -526,7 +585,7 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
           ) : module === "payroll" ? (
             <Play size={17} />
           ) : module === "people" ? (
-            <Download size={17} />
+            <Plus size={17} />
           ) : module === "governance" ? (
             <FileSpreadsheet size={17} />
           ) : (
@@ -559,6 +618,22 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
             Dismiss
           </button>
         </div>
+      ) : null}
+
+      {setupQuery.data && ["attendance", "people", "payroll"].includes(module) ? (
+        <WorkspaceLaunchpad
+          module={module}
+          onAddStaff={() => {
+            if (module === "people") setAddStaffOpen(true);
+            else void navigate("/app/people?compose=staff");
+          }}
+          onGeneratePayroll={() => action.mutate("payroll")}
+          onRecordAttendance={() => {
+            if (module === "attendance") setCaptureOpen(true);
+            else void navigate("/app/attendance");
+          }}
+          state={setupQuery.data}
+        />
       ) : null}
 
       <section className="operations-metrics" aria-label="Module summary">
@@ -637,12 +712,36 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       {module === "attendance" ? (
         <CaptureDialog
           busy={capture.isPending}
+          onAddStaff={() => {
+            setCaptureOpen(false);
+            void navigate("/app/people?compose=staff");
+          }}
           onOpenChange={setCaptureOpen}
           onSubmit={async (values) => {
             await capture.mutateAsync(values);
           }}
           open={captureOpen}
           staff={snapshot.records}
+        />
+      ) : null}
+
+      {!isSelfService ? (
+        <AddStaffDialog
+          busy={addStaff.isPending}
+          onOpenChange={(open) => {
+            setAddStaffOpen(open);
+            if (
+              !open &&
+              module === "people" &&
+              new URLSearchParams(search).get("compose") === "staff"
+            ) {
+              void navigate("/app/people", { replace: true });
+            }
+          }}
+          onSubmit={async (values) => {
+            await addStaff.mutateAsync(values);
+          }}
+          open={addStaffOpen}
         />
       ) : null}
     </main>

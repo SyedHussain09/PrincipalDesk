@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Clock3, X } from "lucide-react";
+import { Clock3, UserRoundPlus, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@nizamhq/ui";
@@ -20,13 +20,15 @@ export function CaptureDialog({
   staff,
   busy,
   onOpenChange,
-  onSubmit
+  onSubmit,
+  onAddStaff
 }: {
   open: boolean;
   staff: OperationsRecord[];
   busy: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: CaptureValues) => Promise<void>;
+  onAddStaff: () => void;
 }) {
   const {
     register,
@@ -61,53 +63,80 @@ export function CaptureDialog({
               <X size={18} />
             </Dialog.Close>
           </div>
-          <form className="operations-form" onSubmit={handleSubmit(onSubmit)}>
-            <label>
-              Staff member
-              <select {...register("staffId")}>
-                {staff.map((record) => (
-                  <option key={record.id} value={record.id}>
-                    {record.title}
-                  </option>
-                ))}
-              </select>
-              {errors.staffId ? (
-                <small className="field-error">{errors.staffId.message}</small>
-              ) : null}
-            </label>
-            <div className="form-grid">
+          {staff.length === 0 ? (
+            <div className="dialog-empty-state">
+              <span className="dialog-empty-state__icon">
+                <UserRoundPlus size={22} aria-hidden="true" />
+              </span>
+              <div>
+                <strong>Add your first staff member</strong>
+                <p>
+                  Attendance needs a staff record. PrincipalDesk will create the employee contract
+                  and standard shift at the same time.
+                </p>
+              </div>
+              <div className="dialog-actions">
+                <Dialog.Close asChild>
+                  <Button type="button" variant="secondary">
+                    Cancel
+                  </Button>
+                </Dialog.Close>
+                <Button onClick={onAddStaff} type="button">
+                  Add staff member
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <form className="operations-form" onSubmit={handleSubmit(onSubmit)}>
               <label>
-                Event
-                <select {...register("eventType")}>
-                  <option value="check_in">Check in</option>
-                  <option value="check_out">Check out</option>
+                Staff member
+                <select {...register("staffId")}>
+                  {staff.map((record) => (
+                    <option key={record.id} value={record.id}>
+                      {record.title}
+                    </option>
+                  ))}
                 </select>
+                {errors.staffId ? (
+                  <small className="field-error">{errors.staffId.message}</small>
+                ) : null}
               </label>
+              <div className="form-grid">
+                <label>
+                  Event
+                  <select {...register("eventType")}>
+                    <option value="check_in">Check in</option>
+                    <option value="check_out">Check out</option>
+                  </select>
+                </label>
+                <label>
+                  Local time
+                  <input type="datetime-local" {...register("occurredAt")} />
+                </label>
+              </div>
               <label>
-                Local time
-                <input type="datetime-local" {...register("occurredAt")} />
+                Reason
+                <textarea
+                  placeholder="Example: Authorized correction after written evidence"
+                  rows={3}
+                  {...register("reason")}
+                />
+                {errors.reason ? (
+                  <small className="field-error">{errors.reason.message}</small>
+                ) : null}
               </label>
-            </div>
-            <label>
-              Reason
-              <textarea
-                placeholder="Example: Authorized correction after written evidence"
-                rows={3}
-                {...register("reason")}
-              />
-              {errors.reason ? (
-                <small className="field-error">{errors.reason.message}</small>
-              ) : null}
-            </label>
-            <div className="dialog-actions">
-              <Dialog.Close asChild>
-                <Button variant="secondary">Cancel</Button>
-              </Dialog.Close>
-              <Button disabled={busy} type="submit">
-                {busy ? "Recording…" : "Record event"}
-              </Button>
-            </div>
-          </form>
+              <div className="dialog-actions">
+                <Dialog.Close asChild>
+                  <Button type="button" variant="secondary">
+                    Cancel
+                  </Button>
+                </Dialog.Close>
+                <Button disabled={busy} type="submit">
+                  {busy ? "Recording…" : "Record event"}
+                </Button>
+              </div>
+            </form>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

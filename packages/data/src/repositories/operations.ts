@@ -37,6 +37,33 @@ export type OperationsSnapshot = {
   updatedAt: string;
 };
 
+export type WorkspaceSetupState = {
+  branchReady: boolean;
+  staffCount: number;
+  contractedStaffCount: number;
+  shiftCount: number;
+  activePolicyCount: number;
+  openPayrollPeriodCount: number;
+};
+
+export type StaffOnboardingInput = {
+  tenantId: string;
+  branchId: string;
+  staffCode: string;
+  fullName: string;
+  roleLabel: string;
+  joinedOn: string;
+  baseSalaryPkr: number;
+  workEmail?: string;
+  phone?: string;
+};
+
+export type StaffOnboardingResult = {
+  id: string;
+  fullName: string;
+  staffCode: string;
+};
+
 const statusTone = (status: string): RecordTone => {
   if (["active", "present", "approved", "paid", "ready", "resolved"].includes(status))
     return "positive";
@@ -57,6 +84,97 @@ const statusTone = (status: string): RecordTone => {
 
 function check(error: { code?: string; message?: string } | null, operation: string): void {
   if (error) throw new Error(`${operation}:${error.code ?? "query_failed"}`);
+}
+
+export async function fetchWorkspaceSetupState(
+  client: SupabaseClient,
+  tenantId: string,
+  branchId: string
+): Promise<WorkspaceSetupState> {
+  const [branch, staff, contracts, shifts, policies, periods] = await Promise.all([
+    client
+      .from("branches")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .eq("id", branchId)
+      .eq("is_active", true)
+      .is("archived_at", null),
+    client
+      .from("staff")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .eq("branch_id", branchId)
+      .is("archived_at", null),
+    client
+      .from("employment_contracts")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .is("archived_at", null),
+    client
+      .from("shift_templates")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .is("archived_at", null),
+    client
+      .from("policy_versions")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .eq("state", "active")
+      .is("archived_at", null),
+    client
+      .from("payroll_periods")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .eq("state", "open")
+      .is("archived_at", null)
+  ]);
+
+  check(branch.error, "setup_branch");
+  check(staff.error, "setup_staff");
+  check(contracts.error, "setup_contracts");
+  check(shifts.error, "setup_shifts");
+  check(policies.error, "setup_policies");
+  check(periods.error, "setup_payroll_periods");
+
+  return {
+    branchReady: (branch.count ?? 0) > 0,
+    staffCount: staff.count ?? 0,
+    contractedStaffCount: contracts.count ?? 0,
+    shiftCount: shifts.count ?? 0,
+    activePolicyCount: policies.count ?? 0,
+    openPayrollPeriodCount: periods.count ?? 0
+  };
+}
+
+const onboardedStaffSchema = z.object({
+  id: z.string(),
+  full_name: z.string(),
+  staff_code: z.string()
+});
+
+export async function onboardStaffMember(
+  client: SupabaseClient,
+  input: StaffOnboardingInput
+): Promise<StaffOnboardingResult> {
+  const salaryPaisa = Math.round(input.baseSalaryPkr * 100);
+  if (!Number.isSafeInteger(salaryPaisa) || salaryPaisa < 0) {
+    throw new Error("staff_onboarding:invalid_base_salary");
+  }
+
+  const { data, error } = await client.rpc("onboard_staff_member", {
+    p_tenant_id: input.tenantId,
+    p_branch_id: input.branchId,
+    p_staff_code: input.staffCode,
+    p_full_name: input.fullName,
+    p_role_label: input.roleLabel,
+    p_joined_on: input.joinedOn,
+    p_base_salary_paisa: salaryPaisa,
+    p_work_email: input.workEmail?.trim() || null,
+    p_phone: input.phone?.trim() || null
+  });
+  check(error, "staff_onboarding");
+  const staff = onboardedStaffSchema.parse(data);
+  return { id: staff.id, fullName: staff.full_name, staffCode: staff.staff_code };
 }
 
 const staffStatusSchema = z.object({
