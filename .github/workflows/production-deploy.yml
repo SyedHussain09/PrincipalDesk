@@ -78,6 +78,10 @@ jobs:
           supabase db push --db-url "$DB_URL" --yes
           PLAN_COUNT="$(psql "$DB_URL" -Atc "select count(*) from public.plans where code in ('ESSENTIAL-MONTHLY','NETWORK-MONTHLY','NETWORK-YEARLY') and is_active and not is_public")"
           test "$PLAN_COUNT" = "3"
+          SYSTEM_ROLE_COUNT="$(psql "$DB_URL" -Atc "select count(*) from public.roles where tenant_id is null and code in ('TENANT_OWNER','PRINCIPAL','PAYROLL_MANAGER','ATTENDANCE_MANAGER','STAFF') and is_system and archived_at is null")"
+          test "$SYSTEM_ROLE_COUNT" = "5"
+          OWNER_PERMISSION_CATALOGUE_COMPLETE="$(psql "$DB_URL" -Atc "select (select count(*) from public.role_permissions rp join public.roles r on r.id = rp.role_id where r.tenant_id is null and r.code = 'TENANT_OWNER' and r.is_system and r.archived_at is null) = (select count(*) from public.permissions)")"
+          test "$OWNER_PERMISSION_CATALOGUE_COMPLETE" = "t"
 
       - name: Build the protected production bundle
         env:

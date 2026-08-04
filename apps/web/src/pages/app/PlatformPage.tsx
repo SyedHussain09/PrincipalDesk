@@ -109,7 +109,7 @@ function invitationFailureNotice(error: unknown): string {
     return `Supabase could not deliver this invitation. Check whether the address already has an account, then retry.${reference}`;
   }
   if (error.code === "owner_access_setup_failed") {
-    return `The email was not sent because tenant access could not be prepared safely.${reference}`;
+    return `The invitation was rolled back because tenant access could not be prepared safely. Do not use an email from this attempt.${reference}`;
   }
   if (error.code === "edge_function_unreachable") {
     return "The invitation service could not be reached. Check the connection and try again.";

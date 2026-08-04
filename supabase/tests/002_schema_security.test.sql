@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
 
 select ok(
   not has_table_privilege('anon', 'public.staff', 'SELECT'),
@@ -37,6 +37,33 @@ select has_trigger(
   'attendance_events',
   'attendance_events_immutable',
   'Attendance ledger has an append-only trigger'
+);
+
+select is(
+  (
+    select count(*)
+    from public.roles
+    where tenant_id is null
+      and code in ('TENANT_OWNER', 'PRINCIPAL', 'PAYROLL_MANAGER', 'ATTENDANCE_MANAGER', 'STAFF')
+      and is_system
+      and archived_at is null
+  ),
+  5::bigint,
+  'Production global system roles are provisioned'
+);
+
+select is(
+  (
+    select count(*)
+    from public.role_permissions role_permission
+    join public.roles role on role.id = role_permission.role_id
+    where role.tenant_id is null
+      and role.code = 'TENANT_OWNER'
+      and role.is_system
+      and role.archived_at is null
+  ),
+  (select count(*) from public.permissions),
+  'Tenant owner receives every platform capability'
 );
 
 select * from finish();
