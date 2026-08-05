@@ -56,7 +56,7 @@ describe("invokeAuthenticatedEdgeFunction", () => {
         .fn()
         .mockResolvedValue(
           new Response(
-            JSON.stringify({ error: "platform_admin_mfa_required", requestId: "request-123" }),
+            JSON.stringify({ error: "platform_admin_required", requestId: "request-123" }),
             { status: 403, headers: { "Content-Type": "application/json" } }
           )
         )
@@ -73,7 +73,7 @@ describe("invokeAuthenticatedEdgeFunction", () => {
     } catch (error) {
       expect(error).toBeInstanceOf(EdgeFunctionInvocationError);
       expect(error).toMatchObject({
-        code: "platform_admin_mfa_required",
+        code: "platform_admin_required",
         requestId: "request-123"
       });
     }

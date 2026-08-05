@@ -10,8 +10,6 @@ import { PublicDocumentPage } from "../pages/public/PublicDocumentPage";
 import { InstallPage } from "../pages/public/InstallPage";
 import { ContactPage } from "../pages/public/ContactPage";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
-import { MfaChallengePage } from "../pages/public/MfaChallengePage";
-import { MfaEnrollmentPage } from "../pages/public/MfaEnrollmentPage";
 
 const TodayPage = lazy(() => import("../pages/app/TodayPage"));
 const OperationsPage = lazy(() => import("../pages/app/OperationsPage"));
@@ -67,8 +65,6 @@ export function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/mfa" element={<MfaChallengePage />} />
-          <Route path="/mfa/enroll" element={<MfaEnrollmentPage />} />
           <Route path="/forgot-password" element={<LoginPage recovery />} />
           <Route path="/accept-invite" element={<LoginPage invite />} />
           <Route path="/install" element={<InstallPage />} />

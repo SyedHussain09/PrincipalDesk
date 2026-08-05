@@ -16,10 +16,8 @@ import {
   type AuthenticatedContext
 } from "@nizamhq/data";
 import { runtimeConfig } from "../runtimeConfig";
-import { requiresPrivilegedMfa } from "./authPolicy";
 
-type AuthState =
-  "loading" | "authenticated" | "mfa_enrollment_required" | "mfa_required" | "anonymous";
+type AuthState = "loading" | "authenticated" | "anonymous";
 
 type AuthContextValue = {
   state: AuthState;
@@ -30,7 +28,6 @@ type AuthContextValue = {
   signIn: (email: string, password: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
-  verifyMfa: (code: string) => Promise<void>;
   refreshAuth: () => Promise<void>;
   enterPilot: () => void;
   signOut: () => Promise<void>;
@@ -75,26 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const [{ data: assurance, error: assuranceError }, { data: factors, error: factorsError }] =
-      await Promise.all([
-        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-        supabase.auth.mfa.listFactors()
-      ]);
-    if (assuranceError || factorsError) {
-      setContext(null);
-      setState("anonymous");
-      return;
-    }
-
     setContext(nextContext);
-    if (requiresPrivilegedMfa(nextContext) && factors.totp.length === 0) {
-      setState("mfa_enrollment_required");
-      return;
-    }
-    if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
-      setState("mfa_required");
-      return;
-    }
     setState("authenticated");
   }, [pilotMode, supabase]);
 
@@ -130,19 +108,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!supabase) throw new Error("authentication_not_configured");
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw new Error(error.code ?? "password_update_failed");
-        await refreshContext();
-      },
-      verifyMfa: async (code) => {
-        if (!supabase) throw new Error("authentication_not_configured");
-        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
-        if (factorsError) throw new Error("mfa_factors_unavailable");
-        const factor = factors.totp[0];
-        if (!factor) throw new Error("verified_totp_factor_required");
-        const { error } = await supabase.auth.mfa.challengeAndVerify({
-          factorId: factor.id,
-          code
-        });
-        if (error) throw new Error("mfa_verification_failed");
         await refreshContext();
       },
       refreshAuth: refreshContext,

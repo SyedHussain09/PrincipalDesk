@@ -5,7 +5,7 @@ select plan(7);
 set local role authenticated;
 select set_config(
   'request.jwt.claims',
-  '{"sub":"30000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2","app_metadata":{"platform_role":"admin"}}',
+  '{"sub":"30000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1","app_metadata":{"platform_role":"admin"}}',
   true
 );
 

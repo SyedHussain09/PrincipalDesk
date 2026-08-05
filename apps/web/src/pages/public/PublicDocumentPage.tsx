@@ -14,7 +14,7 @@ const content = {
       ],
       [
         "Identity and privileged access",
-        "Accounts are invitation-only. Roles, campus scope, MFA requirements, and time-limited support sessions govern privileged access."
+        "Accounts are invitation-only. Strong passwords, verified email recovery, roles, campus scope, tenant isolation, and time-limited support sessions govern privileged access."
       ],
       [
         "Auditability and data minimization",

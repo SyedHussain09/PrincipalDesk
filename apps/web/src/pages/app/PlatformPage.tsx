@@ -99,9 +99,6 @@ function invitationFailureNotice(error: unknown): string {
   }
 
   const reference = error.requestId ? ` Reference: ${error.requestId}.` : "";
-  if (error.code === "platform_admin_mfa_required") {
-    return `Confirm your administrator MFA session, then send the invitation again.${reference}`;
-  }
   if (error.code === "platform_admin_required" || error.code === "authentication_required") {
     return `Your administrator session has expired. Sign in again, then resend.${reference}`;
   }
@@ -847,7 +844,7 @@ function HealthWorkspace() {
   const checks = [
     ["Application build", "ready", "Production bundle, recovery screen and install manifest"],
     ["Tenant isolation", "ready", "RLS and platform-admin boundaries"],
-    ["Privileged-account MFA", "ready", "TOTP enrollment and sign-in challenge"],
+    ["Account access", "ready", "Invite-only sign-in, strong passwords and role boundaries"],
     [
       "Supabase runtime",
       productionRuntime ? "connected" : "required",

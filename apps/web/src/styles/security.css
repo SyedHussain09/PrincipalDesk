@@ -14,45 +14,23 @@
   margin-top: 4px;
 }
 
-.security-header p {
+.security-header p,
+.security-status-card p,
+.security-control-grid p,
+.security-action-card p {
   color: var(--color-ink-soft);
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: 0.78rem;
+  line-height: 1.6;
   margin-top: 4px;
 }
 
-.security-notice,
-.security-warning {
-  border-radius: 10px;
-  font-size: 0.78rem;
-  margin-top: 18px;
-  padding: 12px 14px;
-}
-
-.security-notice {
-  background: var(--color-success-soft);
-  border: 1px solid #abefc6;
-  color: var(--color-success);
-}
-
-.security-warning {
-  align-items: center;
-  background: var(--color-warning-soft);
-  border: 1px solid #fedf89;
-  color: var(--color-warning);
-  display: flex;
-  gap: 10px;
-}
-
 .security-status-card,
-.security-enrollment-card,
-.security-factor-list {
+.security-control-grid article,
+.security-action-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
-  margin-top: 20px;
-  padding: 22px;
 }
 
 .security-status-card {
@@ -60,149 +38,65 @@
   display: flex;
   gap: 18px;
   justify-content: space-between;
+  margin-top: 22px;
+  padding: 22px;
 }
 
-.security-status-card > div {
+.security-status-card > div,
+.security-control-grid article {
   align-items: center;
   display: flex;
   gap: 13px;
 }
 
 .security-status-card h2,
-.security-enrollment-card h2,
-.security-factor-list h2 {
+.security-control-grid h2,
+.security-action-card h2 {
   font-size: 1rem;
 }
 
-.security-status-card p,
-.security-enrollment-card p,
-.security-factor-list p {
-  color: var(--color-ink-soft);
-  font-size: 0.76rem;
-  line-height: 1.55;
-  margin-top: 4px;
+.security-control-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
 }
 
-.security-enrollment-grid {
+.security-control-grid article {
+  align-items: flex-start;
+  min-height: 132px;
+  padding: 20px;
+}
+
+.security-control-grid .icon-frame {
+  flex: 0 0 auto;
+}
+
+.security-action-card {
   align-items: center;
-  display: grid;
-  gap: 28px;
-  grid-template-columns: auto minmax(0, 1fr);
-  margin-top: 20px;
-}
-
-.security-enrollment-grid > img {
-  background: white;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  height: 220px;
-  padding: 12px;
-  width: 220px;
-}
-
-.security-enrollment-grid > div {
-  display: grid;
-  gap: 8px;
-}
-
-.security-enrollment-grid small {
-  color: var(--color-ink-faint);
-  font-size: 0.68rem;
-}
-
-.security-enrollment-grid code {
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  display: block;
-  font-size: 0.74rem;
-  overflow-wrap: anywhere;
-  padding: 10px;
-}
-
-.security-enrollment-grid form {
-  display: grid;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.security-enrollment-grid form label {
-  color: var(--color-ink-soft);
-  display: grid;
-  font-size: 0.72rem;
-  font-weight: 680;
-  gap: 7px;
-}
-
-.security-enrollment-grid form input {
-  border: 1px solid var(--color-border-strong);
-  border-radius: 9px;
-  font-size: 1.1rem;
-  letter-spacing: 0.18em;
-  min-height: 44px;
-  padding: 9px 11px;
-}
-
-.security-enrollment-grid form > div {
   display: flex;
-  gap: 9px;
+  gap: 24px;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 22px;
 }
 
-.security-factor-list .platform-section-heading {
-  border-bottom: 1px solid var(--color-border);
-  padding-bottom: 18px;
+.security-action-card > div {
+  max-width: 680px;
 }
 
-.security-factor-list article {
-  align-items: center;
-  border-bottom: 1px solid var(--color-border);
-  display: grid;
-  gap: 12px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  min-height: 70px;
-  padding: 12px 0;
-}
+@media (max-width: 720px) {
+  .security-control-grid {
+    grid-template-columns: 1fr;
+  }
 
-.security-factor-list article > div {
-  display: grid;
-  gap: 3px;
-}
-
-.security-factor-list article small {
-  color: var(--color-ink-faint);
-  font-size: 0.68rem;
-}
-
-.security-empty {
-  padding: 22px 0 4px;
-}
-
-@media (max-width: 660px) {
-  .security-status-card,
-  .security-factor-list .platform-section-heading {
+  .security-action-card,
+  .security-status-card {
     align-items: flex-start;
     display: grid;
   }
 
-  .security-enrollment-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .security-enrollment-grid > img {
-    height: min(220px, 100%);
-    width: min(220px, 100%);
-  }
-
-  .security-enrollment-grid form > div {
-    display: grid;
-  }
-
-  .security-factor-list article {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .security-factor-list article .button {
-    grid-column: 1 / -1;
+  .security-action-card .button {
     width: 100%;
   }
 }

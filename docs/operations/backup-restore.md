@@ -56,7 +56,7 @@ RPO to customers.
 ## Production configuration
 
 1. Enable the automated backup/PITR option that satisfies the approved RPO.
-2. Limit backup administration to named platform owners with MFA.
+2. Limit backup administration to named platform owners using unique passwords and verified recovery email.
 3. Keep the encrypted Storage export and restore verification workflow enabled.
 4. Keep a release ledger containing the Git commit, database migration, function version, backup
    state, deploy time, and operator.
@@ -74,7 +74,7 @@ Use an isolated recovery project, never staging or production:
 4. Restore or regenerate the selected private Storage objects.
 5. Compare organization, membership, staff, attendance, subscription, payment, payroll, and audit
    row counts against the recorded baseline.
-6. Run the Tenant A/Tenant B isolation suite, RLS probes, MFA/platform-admin checks, golden payroll
+6. Run the Tenant A/Tenant B isolation suite, RLS probes, password-session/platform-admin checks, golden payroll
    calculations, signed-URL tests, and one web smoke test.
 7. Record achieved RPO/RTO, anomalies, approver, and corrective actions.
 8. Destroy the recovery project and temporary exports securely after evidence is approved.

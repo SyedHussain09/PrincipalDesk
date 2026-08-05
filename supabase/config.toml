@@ -63,8 +63,8 @@ otp_expiry = 900
 max_enrolled_factors = 10
 
 [auth.mfa.totp]
-enroll_enabled = true
-verify_enabled = true
+enroll_enabled = false
+verify_enabled = false
 
 [edge_runtime]
 enabled = true

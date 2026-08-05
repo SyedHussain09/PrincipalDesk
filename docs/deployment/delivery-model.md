@@ -47,5 +47,5 @@ when provider-managed backups and non-pausing service are required.
 ## First sale
 
 The first paying customer is a supervised production pilot. PrincipalDesk completes onboarding,
-tenant-isolation verification, owner MFA, payment recording, backup evidence, and acceptance before
+tenant-isolation verification, owner sign-in, payment recording, backup evidence, and acceptance before
 broader sales. Later customers use the same repeatable lifecycle without rebuilding the product.

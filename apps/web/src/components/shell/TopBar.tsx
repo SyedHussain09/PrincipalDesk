@@ -185,7 +185,7 @@ export function TopBar() {
               </DropdownMenu.Item>
               <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/me/security")}>
                 <ShieldCheck size={16} aria-hidden="true" />
-                Security and MFA
+                Account security
               </DropdownMenu.Item>
               {context?.isPlatformAdmin ? (
                 <DropdownMenu.Item

@@ -1205,82 +1205,6 @@ html[dir="rtl"] .password-field button {
   width: 100%;
 }
 
-.mfa-enrollment-intro {
-  background: linear-gradient(145deg, #fff, #f8fbf9);
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  box-shadow: 0 18px 48px rgb(16 42 36 / 0.07);
-  display: grid;
-  gap: 12px;
-  grid-template-columns: auto 1fr;
-  margin-top: 28px;
-  padding: 20px;
-}
-
-.mfa-enrollment-intro > div p,
-.mfa-enrollment-qr p {
-  color: var(--color-ink-soft);
-  font-size: 0.76rem;
-  line-height: 1.5;
-  margin-top: 4px;
-}
-
-.mfa-enrollment-intro > :is(.button, .form-error) {
-  grid-column: 1 / -1;
-}
-
-.mfa-enrollment-intro .button {
-  width: 100%;
-}
-
-.mfa-enrollment-form {
-  gap: 15px;
-}
-
-.mfa-enrollment-qr {
-  align-items: center;
-  background: #f8fbf9;
-  border: 1px solid var(--color-border);
-  border-radius: 15px;
-  display: grid;
-  gap: 16px;
-  grid-template-columns: 138px minmax(0, 1fr);
-  padding: 16px;
-}
-
-.mfa-enrollment-qr img {
-  background: white;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  display: block;
-  height: 138px;
-  padding: 7px;
-  width: 138px;
-}
-
-.mfa-enrollment-qr small {
-  color: var(--color-ink-soft);
-  display: block;
-  font-size: 0.66rem;
-  margin-top: 12px;
-}
-
-.mfa-enrollment-qr code {
-  color: var(--color-primary-strong);
-  display: block;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1.45;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-
-.mfa-enrollment-page .auth-panel > .button-quiet {
-  align-self: center;
-  margin-top: 12px;
-}
-
 .invite-expired-card {
   background: linear-gradient(145deg, #fffdf8, #fffaf0);
   border: 1px solid rgb(184 134 29 / 0.28);
@@ -1845,16 +1769,6 @@ html[dir="rtl"] .password-field button {
 
   .password-requirements {
     grid-template-columns: 1fr;
-  }
-
-  .mfa-enrollment-qr {
-    grid-template-columns: 1fr;
-  }
-
-  .mfa-enrollment-qr img {
-    height: min(68vw, 220px);
-    justify-self: center;
-    width: min(68vw, 220px);
   }
 
   .document-page > .public-brand {

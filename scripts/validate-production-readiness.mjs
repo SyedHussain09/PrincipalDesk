@@ -75,8 +75,6 @@ for (const key of [
   "PRODUCTION_RESTORE_DRILL_CONFIRMED",
   "PRODUCTION_MONITORING_CONFIRMED",
   "PRODUCTION_WHATSAPP_VERIFIED",
-  "PRODUCTION_OWNER_MFA_CONFIRMED",
-  "PRODUCTION_SECOND_ADMIN_MFA_CONFIRMED",
   "PRODUCTION_WINDOWS_SIGNING_CONFIRMED",
   "PRODUCTION_WINDOWS_CLEAN_DEVICE_CONFIRMED",
   "PRODUCTION_ANDROID_SIGNING_CONFIRMED",
@@ -93,6 +91,7 @@ for (const file of [
   "supabase/migrations/202607300005_commercial_operations.sql",
   "supabase/migrations/202607300006_release_distribution.sql",
   "supabase/migrations/202608010008_privileged_mfa_enforcement.sql",
+  "supabase/migrations/202608050015_password_only_account_access.sql",
   "supabase/migrations/202608040012_production_system_role_catalogue.sql",
   "supabase/migrations/202608050013_bootstrap_tenant_workspaces.sql",
   "supabase/functions/invite-tenant-owner/index.ts",
@@ -152,6 +151,6 @@ if (failures.length > 0) {
 
 console.log(
   "PrincipalDesk production readiness confirmed: environment, legal, SMTP, security, monitoring, " +
-    "backup, WhatsApp, two-admin MFA, Windows/Android signing, clean-device tests, and release " +
+    "backup, WhatsApp, password-only role security, Windows/Android signing, clean-device tests, and release " +
     "artifacts are approved."
 );

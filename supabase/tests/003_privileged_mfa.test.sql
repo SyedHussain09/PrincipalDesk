@@ -11,21 +11,15 @@ select set_config(
 
 select ok(
   app_private.can_access_tenant('10000000-0000-4000-8000-000000000001'),
-  'A privileged member can load minimal tenant context before MFA enrollment'
-);
-select ok(
-  not app_private.has_capability('10000000-0000-4000-8000-000000000001', 'staff.read'),
-  'A principal capability is blocked at AAL1'
-);
-
-select set_config(
-  'request.jwt.claims',
-  '{"sub":"30000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',
-  true
+  'A password-authenticated principal can load their tenant context'
 );
 select ok(
   app_private.has_capability('10000000-0000-4000-8000-000000000001', 'staff.read'),
-  'A principal capability is granted after AAL2 verification'
+  'A password-authenticated principal receives the capability assigned to their role'
+);
+select ok(
+  not app_private.has_capability('10000000-0000-4000-8000-000000000002', 'staff.read'),
+  'Password-only access does not weaken tenant isolation'
 );
 
 select set_config(
@@ -34,18 +28,18 @@ select set_config(
   true
 );
 select ok(
-  not app_private.is_platform_admin(),
-  'A platform administrator is rejected at AAL1'
+  app_private.is_platform_admin(),
+  'A password-authenticated platform administrator is accepted'
 );
 
 select set_config(
   'request.jwt.claims',
-  '{"sub":"30000000-0000-4000-8000-000000000099","role":"authenticated","aal":"aal2","app_metadata":{"platform_role":"admin"}}',
+  '{"role":"authenticated","aal":"aal1","app_metadata":{"platform_role":"admin"}}',
   true
 );
 select ok(
-  app_private.is_platform_admin(),
-  'A platform administrator is accepted at AAL2'
+  not app_private.is_platform_admin(),
+  'Platform metadata without an authenticated user identity is rejected'
 );
 
 select * from finish();

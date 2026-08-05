@@ -13,7 +13,7 @@ owner. Use the production environment and tag every event with its release versi
 - Invitation, password-reset, notification, attendance-ingest, export, and subscription-operation
   failures
 - Backup success and restore-drill due date
-- Suspicious platform-admin actions and repeated authentication/MFA failures
+- Suspicious platform-admin actions and repeated sign-in or password-recovery failures
 
 ## Built-in uptime monitor
 
@@ -27,7 +27,7 @@ alert-route test and does not affect production services or customer data.
 
 Do not send passwords, tokens, OTPs, service-role keys, document contents, payroll values, or full
 staff/customer records to monitoring. Use release IDs, tenant IDs only where justified, safe error
-codes, and the application error reference. Limit dashboard access with MFA.
+codes, and the application error reference. Limit dashboard access to named owner accounts.
 
 Create SEV-1 and SEV-2 alert routes to at least two owner-controlled destinations. Configure
 deduplication and an escalation if the first alert is not acknowledged. Uptime checks should run at

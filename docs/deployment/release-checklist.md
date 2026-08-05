@@ -18,7 +18,7 @@ can be checked before live attendance or payroll data is entered.
 
 - [x] Netlify, Supabase, GitHub, Brevo, monitoring, release, and signing access are held in the
       PrincipalDesk production accounts
-- [x] Two MFA-protected PrincipalDesk platform administrators are configured
+- [x] Two separate PrincipalDesk platform administrators have strong passwords and verified recovery email
 - [x] Public support and security contact is `xbotstartup@gmail.com`
 - [x] WhatsApp sales and support uses `+92 326 1331555`
 - [x] Privacy notice and terms are published for the Pakistan-based launch
@@ -27,9 +27,8 @@ can be checked before live attendance or payroll data is entered.
 
 - [x] Production project `principaldesk-production` is healthy in South Asia (Mumbai)
 - [x] Migrations and required Edge Functions are deployed from the recorded commit
-- [x] Site URL, redirect URLs, custom SMTP, invite-only policy, password recovery, and MFA paths
-      are configured
-- [x] Platform-owner access is MFA protected
+- [x] Site URL, redirect URLs, custom SMTP, invite-only policy, and password recovery paths are configured
+- [x] Platform-owner access is protected by identity verification, strong passwords, role checks and tenant isolation
 - [x] Tenant isolation, RPC authorization, private Storage, payroll, and audit tests pass
 - [x] Encrypted off-site database/Auth/Storage backup is active
 - [x] The latest isolated restore and integrity verification passed for all production datasets

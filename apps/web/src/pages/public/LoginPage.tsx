@@ -33,8 +33,7 @@ export function LoginPage({
     ["invite_not_found", "otp_expired"].includes(inviteErrorParams.get("error_code") ?? "");
   const updatingPassword =
     recovery && new URLSearchParams(location.search).get("mode") === "update";
-  const acceptingInvite =
-    invite && (state === "authenticated" || state === "mfa_enrollment_required");
+  const acceptingInvite = invite && state === "authenticated";
   const choosingPassword = updatingPassword || acceptingInvite;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,12 +61,6 @@ export function LoginPage({
         : "/app/today";
 
   if (state === "authenticated" && !recovery && !invite) return <Navigate replace to={from} />;
-  if (state === "mfa_enrollment_required" && !recovery && !invite) {
-    return <Navigate replace to="/mfa/enroll" state={{ from }} />;
-  }
-  if (state === "mfa_required" && !recovery && !invite) {
-    return <Navigate replace to="/mfa" state={{ from }} />;
-  }
 
   const submit = async (event: SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
     event.preventDefault();

@@ -1,8 +1,8 @@
 # Supabase deployment
 
 Create the `principaldesk-production` project in the intended region. Enable required extensions
-(`pgcrypto`, `citext`, pgTAP for test, and pg_cron on hosted projects), email templates, MFA policy
-where required, SMTP, and the approved backup process.
+(`pgcrypto`, `citext`, pgTAP for test, and pg_cron on hosted projects), email templates, the strong
+password policy, SMTP, and the approved backup process.
 
 ## Deploy
 
@@ -27,9 +27,9 @@ After deploy, create/verify private buckets and policies from migrations, config
 invocations, run Tenant A/B API tests, Realtime isolation, signed-URL probes, and migration
 verification. Seed files are local-only and must never run against staging or production.
 
-Create the first platform owner through a trusted server-side admin process, set
-`app_metadata.platform_role=admin`, enroll and verify TOTP MFA, and only then use platform-owner
-operations. The production authorization function requires an `aal2` session.
+Create the first platform owner through a trusted server-side admin process and set
+`app_metadata.platform_role=admin`. Platform-owner access uses a verified invite-only account,
+strong password, recovery email and server-side role checks; no authenticator application is required.
 
 Every production release repeats local validation, backup confirmation, migration dry-run where
 available, migration, functions, a controlled smoke test, and monitoring. Rollback uses an

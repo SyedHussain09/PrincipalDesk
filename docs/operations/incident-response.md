@@ -25,7 +25,7 @@ register, not in this repository.
    timestamps before changing the system.
 5. **Eradicate and recover:** rotate compromised credentials, deploy a reviewed fix or rollback, and
    follow the backup/restore runbook when data integrity is uncertain.
-6. **Verify:** test authentication, MFA, Tenant A/Tenant B isolation, affected workflows, audit
+6. **Verify:** test password authentication, Tenant A/Tenant B isolation, affected workflows, audit
    continuity, and monitoring before closing the incident.
 7. **Communicate:** provide factual impact, current status, workarounds, and next-update time. The
    business owner must obtain qualified advice for any legally required notification.

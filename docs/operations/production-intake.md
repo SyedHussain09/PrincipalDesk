@@ -67,7 +67,7 @@ Launch commercial policy:
 
 - Netlify serves the confirmed `principaldesk.netlify.app` production site.
 - Supabase project `principaldesk-production` is connected in South Asia (Mumbai).
-- Two PrincipalDesk platform-owner accounts have password and MFA protection.
+- Two separate PrincipalDesk platform-owner accounts use strong, unique passwords and verified recovery email.
 - Brevo custom SMTP is connected for production authentication email.
 - GitHub Actions runs CI, deployment verification, uptime monitoring, encrypted backup/restore
   verification, and signed native release workflows.
@@ -86,8 +86,8 @@ usage exceeds the free allowance.
 ### Authentication and access policy - confirmed
 
 - Customer accounts are invite-only and email addresses must be verified.
-- MFA is required for platform owners and expected for customer Owner, Principal, HR, and Payroll
-  roles during onboarding.
+- All accounts use a simple work-email and password sign-in. Passwords must meet the production
+  strength policy; access remains invite-only, role-scoped and tenant-isolated.
 - Support access is disabled by default and requires a time-limited, capability-scoped, audited
   customer approval.
 - Launch roles are Owner, Principal, HR, Payroll, Manager, and Staff.
@@ -124,7 +124,7 @@ Have final commercial and privacy documents reviewed for every country where Pri
    renewals, restriction/suspension, support, health, and audit history.
 2. Customer administration for organization identity, campuses, users, roles, staff import,
    policies, subscription visibility, exports, and support.
-3. Invite-only Supabase authentication, verified identities, MFA, tenant-scoped roles, Row-Level
+3. Invite-only Supabase authentication, verified identities, strong passwords, tenant-scoped roles, Row-Level
    Security, private storage, audit events, and safe support access.
 4. A public WhatsApp contact page plus sales, support, onboarding, and renewal actions using
    configured prefilled messages and a QR code.

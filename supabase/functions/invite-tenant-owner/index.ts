@@ -9,20 +9,6 @@ const requestSchema = z.object({
   email: z.email().max(254)
 });
 
-function readAssuranceLevel(token: string): string | null {
-  try {
-    const encodedPayload = token.split(".")[1];
-    if (!encodedPayload) return null;
-    const normalized = encodedPayload.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
-    const payload: unknown = JSON.parse(atob(padded));
-    if (typeof payload !== "object" || payload === null || !("aal" in payload)) return null;
-    return typeof payload.aal === "string" ? payload.aal : null;
-  } catch {
-    return null;
-  }
-}
-
 Deno.serve(async (request) => {
   const requestId = request.headers.get("x-request-id") ?? crypto.randomUUID();
   if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -55,11 +41,6 @@ Deno.serve(async (request) => {
   if (userError || !userData.user || userData.user.app_metadata["platform_role"] !== "admin") {
     return errorResponse("platform_admin_required", 403, requestId);
   }
-  const token = authorization.slice("Bearer ".length);
-  if (readAssuranceLevel(token) !== "aal2") {
-    return errorResponse("platform_admin_mfa_required", 403, requestId);
-  }
-
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   const payload = parsed.data;
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(

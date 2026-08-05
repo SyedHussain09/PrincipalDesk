@@ -38,10 +38,9 @@ variable.
 4. Obtain each Project URL and browser-safe anon/publishable key from its API settings.
 5. Add the Netlify production URL to the authentication
    [Site URL and redirect URL list](https://supabase.com/docs/guides/auth/redirect-urls).
-6. Configure invite-only authentication, verified email, SMTP,
-   [database backups/PITR](https://supabase.com/docs/guides/platform/backups), and
-   [platform-owner MFA](https://supabase.com/docs/guides/auth/auth-mfa) before live customer data
-   is entered.
+6. Configure invite-only authentication, verified email, SMTP, the production password policy,
+   and [database backups/PITR](https://supabase.com/docs/guides/platform/backups) before live
+   customer data is entered.
 7. Run all repository migrations through the controlled deployment process. Keep database
    passwords and service-role credentials in provider/CI secrets, never in the web app.
 8. Deploy the `invite-tenant-owner` Edge Function and set its protected `PUBLIC_SITE_URL` and
@@ -119,7 +118,7 @@ accept paid customer data.
 
 PrincipalDesk is ready for paid live customer data only after:
 
-- Production Supabase has migrations, RLS, invites, email, backups, and owner MFA
+- Production Supabase has migrations, RLS, invites, email, strong-password access, and backups
 - Netlify production passes route, security-header, cache, and installability checks
 - WhatsApp link and QR are verified on a real device
 - Owner control is tested for organization creation, payment recording, renewal, restriction,

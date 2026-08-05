@@ -17,7 +17,7 @@ source branches; configuration, plan entitlements, limits, and tenant data provi
 
 1. Create the organization in `onboarding` state with the contracted plan and limits.
 2. Invite the owner by verified work email; never create or exchange their password.
-3. Require owner MFA and confirm the owner sees only their organization.
+3. Confirm the owner signs in with the invited work email and sees only their organization.
 4. Complete the tenant-onboarding runbook with fictional or approved test data.
 5. Record the first payment reference and contracted period.
 6. Activate only after identity, policy, attendance/payroll dry run, backup, and acceptance checks
