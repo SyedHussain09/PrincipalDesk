@@ -37,14 +37,13 @@ select lives_ok(
   'A principal-safe action creates a complete staff foundation'
 );
 
-select like(
+select ok(
   (
     select staff.staff_code::text
     from public.staff staff
     join public.tenants tenant on tenant.id = staff.tenant_id
     where tenant.slug = 'people-academy-test' and staff.full_name = 'Falak Iftikhar'
-  ),
-  'MAIN-01-%',
+  ) like 'MAIN-01-%',
   'A campus-aware staff code is generated automatically'
 );
 

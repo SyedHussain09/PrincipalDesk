@@ -41,7 +41,7 @@ test("principal can add, update and safely offboard people", async ({ page }) =>
   await page.getByRole("button", { name: /Continue/ }).click();
   await page.getByLabel("Monthly base salary (PKR)").fill("60000");
   await page.getByRole("button", { name: "Create person" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Arooj is ready" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Arooj was added" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Arooj/ })).toBeVisible();
 
   await page.getByRole("button", { name: /Arooj/ }).click();
