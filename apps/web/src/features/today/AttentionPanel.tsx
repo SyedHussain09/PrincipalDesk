@@ -36,7 +36,7 @@ export function AttentionPanel({
           </span>
           <ArrowRight size={15} />
         </Link>
-        <Link to="/app/attendance/imports">
+        <Link to="/app/attendance/live">
           <span className="queue-icon queue-icon--gray">
             <CloudOff size={17} />
           </span>

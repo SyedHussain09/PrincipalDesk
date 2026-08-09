@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchTodayWorkspace, getPilotTodayWorkspace } from "@nizamhq/data";
+import { fetchTodayWorkspace } from "@nizamhq/data";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useWorkspace } from "../../app/providers/WorkspaceProvider";
+import { getCoherentPilotTodayWorkspace } from "../people/pilotPeople";
 
 export type ConnectionState = "live" | "syncing" | "offline" | "pilot";
 
@@ -32,7 +33,10 @@ export function useTodayWorkspace() {
     queryKey,
     enabled: pilotMode || Boolean(supabase && tenantId && branchId),
     queryFn: async () => {
-      if (pilotMode) return getPilotTodayWorkspace();
+      if (pilotMode) {
+        if (!branchId) throw new Error("workspace_not_ready");
+        return getCoherentPilotTodayWorkspace(branchId);
+      }
       if (!supabase || !tenantId || !branchId) throw new Error("workspace_not_ready");
       return fetchTodayWorkspace(supabase, tenantId, branchId, localDate);
     }
@@ -71,6 +75,26 @@ export function useTodayWorkspace() {
           schema: "public",
           table: "attendance_exceptions",
           filter: `branch_id=eq.${branchId}`
+        },
+        () => void queryClient.invalidateQueries({ queryKey })
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "staff",
+          filter: `tenant_id=eq.${tenantId}`
+        },
+        () => void queryClient.invalidateQueries({ queryKey })
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "staff_shift_assignments",
+          filter: `tenant_id=eq.${tenantId}`
         },
         () => void queryClient.invalidateQueries({ queryKey })
       )

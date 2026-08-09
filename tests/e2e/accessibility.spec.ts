@@ -13,7 +13,7 @@ test("mobile Today and attendance workbench have no serious violations", async (
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile-specific audit");
   await page.goto("/login");
   await page.getByRole("button", { name: "Open local guided pilot" }).click();
-  for (const path of ["/app/today", "/app/attendance"]) {
+  for (const path of ["/app/today", "/app/attendance", "/app/people"]) {
     await page.goto(path);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

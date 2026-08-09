@@ -15,27 +15,45 @@ import { useTranslation } from "react-i18next";
 import { productConfig } from "@nizamhq/config";
 import { BrandMark } from "../BrandMark";
 import { useAuth } from "../../app/providers/AuthProvider";
+import { useWorkspace } from "../../app/providers/WorkspaceProvider";
 
 type NavigationItem = {
   to: string;
   key: string;
   icon: LucideIcon;
+  capability: string;
 };
 
 const links: NavigationItem[] = [
-  { to: "/app/today", key: "today", icon: Clock3 },
-  { to: "/app/attendance", key: "attendance", icon: ClipboardCheck },
-  { to: "/app/exceptions", key: "exceptionsLeave", icon: ShieldAlert },
-  { to: "/app/calendar", key: "calendar", icon: CalendarDays },
-  { to: "/app/people", key: "people", icon: UsersRound },
-  { to: "/app/payroll", key: "payroll", icon: Landmark },
-  { to: "/app/reports", key: "reports", icon: FileBarChart },
-  { to: "/app/settings", key: "settings", icon: Settings2 }
+  { to: "/app/today", key: "today", icon: Clock3, capability: "attendance.read" },
+  {
+    to: "/app/attendance",
+    key: "attendance",
+    icon: ClipboardCheck,
+    capability: "attendance.read"
+  },
+  {
+    to: "/app/exceptions",
+    key: "exceptionsLeave",
+    icon: ShieldAlert,
+    capability: "attendance.read"
+  },
+  { to: "/app/calendar", key: "calendar", icon: CalendarDays, capability: "policy.manage" },
+  { to: "/app/people", key: "people", icon: UsersRound, capability: "staff.read" },
+  { to: "/app/payroll", key: "payroll", icon: Landmark, capability: "payroll.read" },
+  { to: "/app/reports", key: "reports", icon: FileBarChart, capability: "reports.export" },
+  {
+    to: "/app/settings",
+    key: "settings",
+    icon: Settings2,
+    capability: "tenant.settings.manage"
+  }
 ];
 
 export function DesktopSidebar() {
   const { t } = useTranslation();
   const { context } = useAuth();
+  const { hasCapability } = useWorkspace();
   const hasTenantWorkspace = (context?.memberships.length ?? 0) > 0;
   const brandDestination =
     context?.isPlatformAdmin && !hasTenantWorkspace ? "/platform/tenants" : "/app/today";
@@ -50,16 +68,18 @@ export function DesktopSidebar() {
       </NavLink>
       <nav aria-label="Primary">
         {hasTenantWorkspace
-          ? links.map(({ to, key, icon: Icon }) => (
-              <NavLink
-                className={({ isActive }) => `sidebar-link${isActive ? " is-active" : ""}`}
-                key={to}
-                to={to}
-              >
-                <Icon size={19} aria-hidden="true" />
-                <span>{t(`navigation.${key}`)}</span>
-              </NavLink>
-            ))
+          ? links
+              .filter((link) => hasCapability(link.capability))
+              .map(({ to, key, icon: Icon }) => (
+                <NavLink
+                  className={({ isActive }) => `sidebar-link${isActive ? " is-active" : ""}`}
+                  key={to}
+                  to={to}
+                >
+                  <Icon size={19} aria-hidden="true" />
+                  <span>{t(`navigation.${key}`)}</span>
+                </NavLink>
+              ))
           : null}
         {context?.isPlatformAdmin ? (
           <NavLink

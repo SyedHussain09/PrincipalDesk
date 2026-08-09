@@ -86,10 +86,10 @@ select is(
 select ok(
   has_function_privilege(
     'authenticated',
-    'public.onboard_staff_member(uuid,uuid,text,text,text,date,bigint,text,text)',
+    'public.onboard_staff_member_v2(uuid,uuid,text,text,text,date,bigint,text,text,text,uuid)',
     'EXECUTE'
   ),
-  'Authenticated tenant managers can call the guarded staff onboarding RPC'
+  'Authenticated tenant managers can call the branch-safe staff onboarding RPC'
 );
 
 select * from finish();

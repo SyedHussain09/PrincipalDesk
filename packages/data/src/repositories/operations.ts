@@ -49,13 +49,15 @@ export type WorkspaceSetupState = {
 export type StaffOnboardingInput = {
   tenantId: string;
   branchId: string;
-  staffCode: string;
+  staffCode?: string;
   fullName: string;
   roleLabel: string;
+  staffType?: "teacher" | "management" | "administration" | "finance" | "support" | "other";
   joinedOn: string;
   baseSalaryPkr: number;
   workEmail?: string;
   phone?: string;
+  shiftTemplateId?: string;
 };
 
 export type StaffOnboardingResult = {
@@ -161,16 +163,18 @@ export async function onboardStaffMember(
     throw new Error("staff_onboarding:invalid_base_salary");
   }
 
-  const { data, error } = await client.rpc("onboard_staff_member", {
+  const { data, error } = await client.rpc("onboard_staff_member_v2", {
     p_tenant_id: input.tenantId,
     p_branch_id: input.branchId,
-    p_staff_code: input.staffCode,
     p_full_name: input.fullName,
     p_role_label: input.roleLabel,
+    p_staff_type: input.staffType ?? "teacher",
     p_joined_on: input.joinedOn,
     p_base_salary_paisa: salaryPaisa,
+    p_staff_code: input.staffCode?.trim() || null,
     p_work_email: input.workEmail?.trim() || null,
-    p_phone: input.phone?.trim() || null
+    p_phone: input.phone?.trim() || null,
+    p_shift_template_id: input.shiftTemplateId || null
   });
   check(error, "staff_onboarding");
   const staff = onboardedStaffSchema.parse(data);

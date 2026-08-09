@@ -1,32 +1,45 @@
 import {
   Clock3,
   ClipboardCheck,
-  Ellipsis,
   Landmark,
   PanelsTopLeft,
+  ShieldAlert,
   UsersRound
 } from "lucide-react";
 import { NavLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../app/providers/AuthProvider";
+import { useWorkspace } from "../../app/providers/WorkspaceProvider";
 
 const links = [
-  { to: "/app/today", key: "today", icon: Clock3 },
-  { to: "/app/attendance", key: "attendance", icon: ClipboardCheck },
-  { to: "/app/payroll", key: "payroll", icon: Landmark },
-  { to: "/app/people", key: "people", icon: UsersRound },
-  { to: "/app/settings", key: "more", icon: Ellipsis }
+  { to: "/app/today", key: "today", icon: Clock3, capability: "attendance.read" },
+  {
+    to: "/app/attendance",
+    key: "attendance",
+    icon: ClipboardCheck,
+    capability: "attendance.read"
+  },
+  { to: "/app/people", key: "people", icon: UsersRound, capability: "staff.read" },
+  {
+    to: "/app/exceptions",
+    key: "exceptionsLeave",
+    icon: ShieldAlert,
+    capability: "attendance.read"
+  },
+  { to: "/app/payroll", key: "payroll", icon: Landmark, capability: "payroll.read" }
 ] as const;
 
 export function MobileNav() {
   const { t } = useTranslation();
   const { context } = useAuth();
+  const { hasCapability } = useWorkspace();
   const hasTenantWorkspace = (context?.memberships.length ?? 0) > 0;
+  const tenantLinks = links.filter((link) => hasCapability(link.capability));
   const visibleLinks = context?.isPlatformAdmin
     ? hasTenantWorkspace
-      ? [...links.slice(0, 4), { to: "/platform/tenants", key: "platform", icon: PanelsTopLeft }]
+      ? tenantLinks
       : [{ to: "/platform/tenants", key: "platform", icon: PanelsTopLeft }]
-    : links;
+    : tenantLinks;
   return (
     <nav className="mobile-nav" aria-label="Primary">
       {visibleLinks.map(({ to, key, icon: Icon }) => (

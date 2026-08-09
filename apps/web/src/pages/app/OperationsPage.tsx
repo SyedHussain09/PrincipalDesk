@@ -39,13 +39,16 @@ import {
 } from "@nizamhq/data";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useWorkspace } from "../../app/providers/WorkspaceProvider";
+import {
+  getCoherentPilotAttendanceSnapshot,
+  getPilotPeopleDirectory,
+  recordPilotAttendanceEvent
+} from "../../features/people/pilotPeople";
 import { runtimeConfig } from "../../app/runtimeConfig";
 import { ErrorState } from "../../components/ErrorState";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { CaptureDialog, type CaptureValues } from "../../features/operations/CaptureDialog";
 import { AddStaffDialog, type AddStaffValues } from "../../features/operations/AddStaffDialog";
-import { ImportPanel } from "../../features/operations/ImportPanel";
-import { KioskPanel } from "../../features/operations/KioskPanel";
 import { ModuleViewPanel } from "../../features/operations/ModuleViewPanel";
 import { OperationsTable } from "../../features/operations/OperationsTable";
 import { WorkspaceLaunchpad } from "../../features/operations/WorkspaceLaunchpad";
@@ -65,7 +68,6 @@ function moduleViewReplacesRecords(
 ) {
   return (
     (module === "people" && view === "contracts") ||
-    (module === "payroll" && (view === "adjustments" || view === "payments")) ||
     (module === "governance" && pathname === "/app/reports") ||
     (module === "calendar" && pathname.endsWith("/shifts")) ||
     (module === "administration" && pathname !== "/app/settings") ||
@@ -81,10 +83,7 @@ const presentations: Record<OperationsModuleKey, ModulePresentation> = {
     action: "Record event",
     tabs: [
       { label: "Overview", to: "/app/attendance" },
-      { label: "Live", to: "/app/attendance/live" },
-      { label: "History", to: "/app/attendance/history" },
-      { label: "Imports", to: "/app/attendance/imports" },
-      { label: "Kiosk", to: "/app/attendance/kiosk" }
+      { label: "Live", to: "/app/attendance/live" }
     ]
   },
   exceptions: {
@@ -103,11 +102,7 @@ const presentations: Record<OperationsModuleKey, ModulePresentation> = {
     title: "Calendar and policy",
     description: "Effective-dated schedules and policies with a safe simulator before activation.",
     action: "Run policy simulator",
-    tabs: [
-      { label: "Calendar", to: "/app/calendar" },
-      { label: "Shifts", to: "/app/settings/shifts" },
-      { label: "Policies", to: "/app/settings/policies" }
-    ]
+    tabs: [{ label: "Calendar", to: "/app/calendar" }]
   },
   people: {
     eyebrow: "Module 6 · People and Contract Vault",
@@ -115,11 +110,7 @@ const presentations: Record<OperationsModuleKey, ModulePresentation> = {
     description:
       "Employment records, effective contracts, salary components, and private documents.",
     action: "Add staff member",
-    tabs: [
-      { label: "Directory", to: "/app/people" },
-      { label: "Contracts", to: "/app/people?view=contracts" },
-      { label: "Imports", to: "/app/people?view=imports" }
-    ]
+    tabs: [{ label: "Directory", to: "/app/people" }]
   },
   payroll: {
     eyebrow: "Module 5 · Payroll Control",
@@ -127,11 +118,7 @@ const presentations: Record<OperationsModuleKey, ModulePresentation> = {
     description:
       "Generate explainable PKR calculations, decide proposals, approve, lock, and record payment.",
     action: "Generate draft",
-    tabs: [
-      { label: "Periods", to: "/app/payroll" },
-      { label: "Proposals", to: "/app/payroll?view=adjustments" },
-      { label: "Payments", to: "/app/payroll?view=payments" }
-    ]
+    tabs: [{ label: "Periods", to: "/app/payroll" }]
   },
   governance: {
     eyebrow: "Module 7 · Audit, Reports and Self-Service",
@@ -150,13 +137,7 @@ const presentations: Record<OperationsModuleKey, ModulePresentation> = {
     description:
       "Branches, roles, notification adapters, subscription visibility, and controlled support.",
     action: "Open setup checklist",
-    tabs: [
-      { label: "Overview", to: "/app/settings" },
-      { label: "Branches", to: "/app/settings/branches" },
-      { label: "Roles", to: "/app/settings/roles" },
-      { label: "Notifications", to: "/app/settings/notifications" },
-      { label: "Billing", to: "/app/settings/billing" }
-    ]
+    tabs: [{ label: "Overview", to: "/app/settings" }]
   }
 };
 
@@ -222,6 +203,12 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
   }, [isSelfService, pathname, search]);
 
   useEffect(() => {
+    if (module === "payroll" && (view === "adjustments" || view === "payments")) {
+      void navigate("/app/payroll", { replace: true });
+    }
+  }, [module, navigate, view]);
+
+  useEffect(() => {
     if (
       !isSelfService &&
       module === "people" &&
@@ -235,11 +222,16 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
     queryKey,
     enabled: Boolean(tenantId && branchId && (pilotMode || supabase)),
     queryFn: () => {
+      if (!branchId) throw new Error("workspace_not_ready");
       if (pilotMode)
         return Promise.resolve(
-          isSelfService ? getPilotSelfServiceSnapshot() : getPilotOperationsSnapshot(module)
+          isSelfService
+            ? getPilotSelfServiceSnapshot()
+            : module === "attendance"
+              ? getCoherentPilotAttendanceSnapshot(branchId)
+              : getPilotOperationsSnapshot(module)
         );
-      if (!supabase || !tenantId || !branchId) throw new Error("workspace_not_ready");
+      if (!supabase || !tenantId) throw new Error("workspace_not_ready");
       if (isSelfService) return fetchSelfServiceSnapshot(supabase, tenantId);
       return fetchOperationsSnapshot(supabase, module, tenantId, branchId);
     }
@@ -250,10 +242,16 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
     enabled: Boolean(!isSelfService && tenantId && branchId && (pilotMode || supabase)),
     queryFn: () => {
       if (pilotMode) {
+        const people = getPilotPeopleDirectory().people.filter(
+          (person) =>
+            person.branchId === branchId &&
+            person.employmentStatus !== "exited" &&
+            person.employmentStatus !== "archived"
+        );
         return Promise.resolve({
           branchReady: true,
-          staffCount: 24,
-          contractedStaffCount: 24,
+          staffCount: people.length,
+          contractedStaffCount: people.filter((person) => person.baseSalaryPaisa !== null).length,
           shiftCount: 2,
           activePolicyCount: 1,
           openPayrollPeriodCount: 1
@@ -263,6 +261,43 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       return fetchWorkspaceSetupState(supabase, tenantId, branchId);
     }
   });
+
+  useEffect(() => {
+    if (pilotMode || module !== "attendance" || !supabase || !tenantId || !branchId) return;
+    const refreshRoster = () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["operations", "attendance", tenantId, branchId]
+      });
+      void queryClient.invalidateQueries({ queryKey: ["workspace-setup", tenantId, branchId] });
+    };
+    const channel = supabase
+      .channel(`attendance_roster:${tenantId}:${branchId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "staff",
+          filter: `tenant_id=eq.${tenantId}`
+        },
+        refreshRoster
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "staff_shift_assignments",
+          filter: `tenant_id=eq.${tenantId}`
+        },
+        refreshRoster
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [branchId, module, pilotMode, queryClient, supabase, tenantId]);
 
   const addStaff = useMutation({
     mutationFn: async (values: AddStaffValues) => {
@@ -369,6 +404,11 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
           : "Event recorded. Attendance and exception status were recalculated."
       );
       if (pilotMode) {
+        recordPilotAttendanceEvent(
+          result.values.staffId,
+          result.values.eventType,
+          result.values.occurredAt
+        );
         queryClient.setQueryData<OperationsSnapshot>(queryKey, (current) =>
           current
             ? {
@@ -396,6 +436,7 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
               }
             : current
         );
+        void queryClient.invalidateQueries({ queryKey: ["today-workspace"] });
       } else {
         void queryClient.invalidateQueries({ queryKey });
       }
@@ -510,8 +551,6 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
     () => visibleRecords.find((record) => record.id === selectedId) ?? visibleRecords[0] ?? null,
     [selectedId, visibleRecords]
   );
-  const isKiosk = pathname.endsWith("/kiosk");
-  const isImport = pathname.endsWith("/imports") || (module === "people" && view === "imports");
   const replacesRecords = moduleViewReplacesRecords(module, pathname, view);
   const emptyState = isSelfService
     ? {
@@ -723,8 +762,6 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
         </article>
       </section>
 
-      {isKiosk ? <KioskPanel /> : null}
-      {isImport ? <ImportPanel kind={module === "people" ? "staff" : "attendance"} /> : null}
       {simulatorOpen ? <PolicySimulator onClose={() => setSimulatorOpen(false)} /> : null}
       {setupOpen ? <SetupChecklist /> : null}
       {requestOpen && isSelfService ? (
@@ -736,21 +773,19 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
         />
       ) : null}
 
-      {!isKiosk && !isImport ? (
-        <ModuleViewPanel
-          module={module}
-          onExport={() => action.mutate("export")}
-          onNotice={setNotice}
-          onRunSimulator={() => setSimulatorOpen(true)}
-          onSelect={(record) => setSelectedId(record.id)}
-          pathname={pathname}
-          records={visibleRecords}
-          selected={selected}
-          view={view}
-        />
-      ) : null}
+      <ModuleViewPanel
+        module={module}
+        onExport={() => action.mutate("export")}
+        onNotice={setNotice}
+        onRunSimulator={() => setSimulatorOpen(true)}
+        onSelect={(record) => setSelectedId(record.id)}
+        pathname={pathname}
+        records={visibleRecords}
+        selected={selected}
+        view={module === "payroll" ? null : view}
+      />
 
-      {!isKiosk && !isImport && !replacesRecords ? (
+      {!replacesRecords ? (
         <div className="operations-grid">
           <OperationsTable
             emptyState={emptyState}

@@ -12,6 +12,7 @@ import { ContactPage } from "../pages/public/ContactPage";
 import { FloatingWhatsApp } from "../components/FloatingWhatsApp";
 
 const TodayPage = lazy(() => import("../pages/app/TodayPage"));
+const PeoplePage = lazy(() => import("../pages/app/PeoplePage"));
 const OperationsPage = lazy(() => import("../pages/app/OperationsPage"));
 const PlatformPage = lazy(() => import("../pages/app/PlatformPage"));
 const SecurityPage = lazy(() => import("../pages/app/SecurityPage"));
@@ -19,27 +20,16 @@ const SecurityPage = lazy(() => import("../pages/app/SecurityPage"));
 const moduleRoutes = [
   ["/app/attendance", "attendance"],
   ["/app/attendance/live", "attendance"],
-  ["/app/attendance/history", "attendance"],
-  ["/app/attendance/imports", "attendance"],
-  ["/app/attendance/kiosk", "attendance"],
   ["/app/exceptions", "exceptions"],
   ["/app/exceptions/:id", "exceptions"],
   ["/app/leave", "exceptions"],
   ["/app/leave/:id", "exceptions"],
   ["/app/calendar", "calendar"],
-  ["/app/people", "people"],
-  ["/app/people/:staffId", "people"],
   ["/app/payroll", "payroll"],
   ["/app/payroll/:period", "payroll"],
   ["/app/reports", "governance"],
   ["/app/audit", "governance"],
   ["/app/settings", "administration"],
-  ["/app/settings/branches", "administration"],
-  ["/app/settings/shifts", "calendar"],
-  ["/app/settings/policies", "calendar"],
-  ["/app/settings/roles", "administration"],
-  ["/app/settings/notifications", "administration"],
-  ["/app/settings/billing", "administration"],
   ["/me/today", "governance"],
   ["/me/history", "governance"],
   ["/me/requests", "exceptions"],
@@ -80,6 +70,41 @@ export function App() {
               }
             >
               <Route path="/app/today" element={<TodayPage />} />
+              <Route path="/app/people" element={<PeoplePage />} />
+              <Route path="/app/people/:staffId" element={<PeoplePage />} />
+              <Route
+                path="/app/attendance/imports"
+                element={<Navigate replace to="/app/attendance" />}
+              />
+              <Route
+                path="/app/attendance/kiosk"
+                element={<Navigate replace to="/app/attendance" />}
+              />
+              <Route
+                path="/app/attendance/history"
+                element={<Navigate replace to="/app/attendance" />}
+              />
+              <Route
+                path="/app/settings/notifications"
+                element={<Navigate replace to="/app/settings" />}
+              />
+              <Route
+                path="/app/settings/branches"
+                element={<Navigate replace to="/app/settings" />}
+              />
+              <Route path="/app/settings/roles" element={<Navigate replace to="/app/settings" />} />
+              <Route
+                path="/app/settings/billing"
+                element={<Navigate replace to="/app/settings" />}
+              />
+              <Route
+                path="/app/settings/shifts"
+                element={<Navigate replace to="/app/calendar" />}
+              />
+              <Route
+                path="/app/settings/policies"
+                element={<Navigate replace to="/app/calendar" />}
+              />
               <Route path="/me/security" element={<SecurityPage />} />
               {moduleRoutes.map(([path, module]) => (
                 <Route key={path} path={path} element={<OperationsPage module={module} />} />

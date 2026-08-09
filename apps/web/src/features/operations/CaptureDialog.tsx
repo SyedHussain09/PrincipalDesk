@@ -10,8 +10,7 @@ import type { OperationsRecord } from "@nizamhq/data";
 const captureSchema = z.object({
   staffId: z.string().min(1, "Select a staff member."),
   eventType: z.enum(["check_in", "check_out"]),
-  occurredAt: z.string().min(1, "Select the event time."),
-  reason: z.string().min(8, "Provide a short operational reason.").max(240)
+  occurredAt: z.string().min(1, "Select the event time.")
 });
 
 export type CaptureValues = z.infer<typeof captureSchema>;
@@ -47,8 +46,7 @@ export function CaptureDialog({
     defaultValues: {
       staffId: staff[0]?.id ?? "",
       eventType: "check_in",
-      occurredAt: localDateTimeValue(),
-      reason: ""
+      occurredAt: localDateTimeValue()
     }
   });
 
@@ -57,8 +55,7 @@ export function CaptureDialog({
     reset({
       staffId: staff[0]?.id ?? "",
       eventType: "check_in",
-      occurredAt: localDateTimeValue(),
-      reason: ""
+      occurredAt: localDateTimeValue()
     });
   }, [open, reset, staff]);
 
@@ -74,7 +71,7 @@ export function CaptureDialog({
             <div>
               <Dialog.Title>Record attendance event</Dialog.Title>
               <Dialog.Description>
-                Manual capture is append-only and will trigger a deterministic recalculation.
+                Choose a person and check in or out. The original event remains auditable.
               </Dialog.Description>
             </div>
             <Dialog.Close className="icon-button" aria-label="Close">
@@ -132,17 +129,6 @@ export function CaptureDialog({
                   <input type="datetime-local" {...register("occurredAt")} />
                 </label>
               </div>
-              <label>
-                Reason
-                <textarea
-                  placeholder="Example: Authorized correction after written evidence"
-                  rows={3}
-                  {...register("reason")}
-                />
-                {errors.reason ? (
-                  <small className="field-error">{errors.reason.message}</small>
-                ) : null}
-              </label>
               <div className="dialog-actions">
                 <Dialog.Close asChild>
                   <Button type="button" variant="secondary">

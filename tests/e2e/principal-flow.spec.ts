@@ -27,31 +27,34 @@ test("principal reviews attendance and generates payroll evidence", async ({ pag
   await expect(page.getByRole("heading", { name: "Reports and audit" })).toBeVisible();
 });
 
-test("principal can use the dedicated people, payroll and self-service workspaces", async ({
-  page
-}) => {
+test("principal can add, update and safely offboard people", async ({ page }) => {
   await enterPilot(page);
 
-  await page.goto("/app/people?view=contracts");
-  await expect(page.getByRole("heading", { name: "Effective staff contracts" })).toBeVisible();
+  await page.goto("/app/people");
+  await expect(page.getByRole("heading", { name: "Your team" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Syed Hussain/ })).toBeVisible();
   await expect(page.getByText("Hussain Ali", { exact: true })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Imports" }).click();
-  await expect(
-    page.getByRole("region", { name: "Validate staff records before creating profiles" })
-  ).toBeVisible();
-  await expect(page.getByText("Select staff CSV")).toBeVisible();
+  await page.getByRole("button", { name: "Add person" }).first().click();
+  await page.getByLabel("Full name").fill("Arooj");
+  await page.getByLabel("Job title or designation").fill("Urdu Teacher");
+  await page.getByRole("button", { name: /Continue/ }).click();
+  await page.getByLabel("Monthly base salary (PKR)").fill("60000");
+  await page.getByRole("button", { name: "Create person" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Arooj is ready" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Arooj/ })).toBeVisible();
 
-  await page.goto("/app/payroll?view=adjustments");
-  await page.getByRole("button", { name: "Approve proposal" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Adjustment approved" })).toBeVisible();
-  await expect(page.getByText("approved", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Arooj/ }).click();
+  await expect(page.getByRole("heading", { name: "Arooj" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit person" }).click();
+  await page.getByLabel("Job title").fill("Senior Urdu Teacher");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "details were updated" })).toBeVisible();
 
-  await page.goto("/me/profile");
-  await expect(page.getByRole("heading", { name: "Arooj Fatima" })).toBeVisible();
-  await page.getByRole("button", { name: "Request correction" }).click();
+  await page.getByRole("button", { name: /Arooj/ }).click();
+  await page.getByRole("button", { name: "End employment" }).click();
+  await page.getByRole("button", { name: "End employment" }).last().click();
   await expect(
-    page.getByRole("region", { name: "Request a missing-punch correction" })
+    page.getByRole("status").filter({ hasText: "Historical records were preserved" })
   ).toBeVisible();
 });

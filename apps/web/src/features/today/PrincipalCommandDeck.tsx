@@ -1,4 +1,11 @@
-import { ArrowUpRight, ClipboardCheck, Landmark, ShieldCheck, UsersRound } from "lucide-react";
+import {
+  ArrowUpRight,
+  ClipboardCheck,
+  Landmark,
+  ShieldCheck,
+  UserRoundPlus,
+  UsersRound
+} from "lucide-react";
 import { Link } from "react-router";
 import type { TodaySummary } from "@nizamhq/domain";
 import type { PayrollReadiness } from "@nizamhq/data";
@@ -79,6 +86,14 @@ export function PrincipalCommandDeck({
       </div>
 
       <nav className="command-deck__actions" aria-label="Quick management actions">
+        <Link to="/app/people?compose=staff">
+          <UserRoundPlus size={17} aria-hidden="true" />
+          <span>
+            <strong>Add person</strong>
+            <small>Teacher or employee</small>
+          </span>
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </Link>
         <Link to="/app/attendance/live">
           <ClipboardCheck size={17} aria-hidden="true" />
           <span>

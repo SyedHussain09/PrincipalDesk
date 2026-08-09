@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Languages,
   LogOut,
+  Settings2,
   ShieldCheck,
   UserRound
 } from "lucide-react";
@@ -24,7 +25,7 @@ export function TopBar() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { context, signOut, pilotMode, supabase } = useAuth();
-  const { branches, branchId, setBranchId, tenantName, tenantId } = useWorkspace();
+  const { branches, branchId, hasCapability, setBranchId, tenantName, tenantId } = useWorkspace();
   const branchName =
     context?.isPlatformAdmin && !tenantId
       ? "Platform overview"
@@ -187,6 +188,12 @@ export function TopBar() {
                 <ShieldCheck size={16} aria-hidden="true" />
                 Account security
               </DropdownMenu.Item>
+              {hasCapability("tenant.settings.manage") ? (
+                <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/app/settings")}>
+                  <Settings2 size={16} aria-hidden="true" />
+                  Workspace settings
+                </DropdownMenu.Item>
+              ) : null}
               {context?.isPlatformAdmin ? (
                 <DropdownMenu.Item
                   className="menu-item"

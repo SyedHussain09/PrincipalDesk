@@ -5,6 +5,7 @@ export * from "./pilotOperations";
 export * from "./platform";
 export * from "./repositories/auth";
 export * from "./repositories/operations";
+export * from "./repositories/people";
 export * from "./repositories/today";
 export * from "./supabase";
 export * from "./types";
