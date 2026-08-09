@@ -42,16 +42,17 @@ test("principal can add, update and safely offboard people", async ({ page }) =>
   await page.getByLabel("Monthly base salary (PKR)").fill("60000");
   await page.getByRole("button", { name: "Create person" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Arooj was added" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Arooj/ })).toBeVisible();
+  const aroojRow = page.getByRole("button", { name: /^A Arooj\b/ });
+  await expect(aroojRow).toBeVisible();
 
-  await page.getByRole("button", { name: /Arooj/ }).click();
+  await aroojRow.click();
   await expect(page.getByRole("heading", { name: "Arooj" })).toBeVisible();
   await page.getByRole("button", { name: "Edit person" }).click();
   await page.getByLabel("Job title").fill("Senior Urdu Teacher");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status").filter({ hasText: "details were updated" })).toBeVisible();
 
-  await page.getByRole("button", { name: /Arooj/ }).click();
+  await aroojRow.click();
   await page.getByRole("button", { name: "End employment" }).click();
   await page.getByRole("button", { name: "End employment" }).last().click();
   await expect(
