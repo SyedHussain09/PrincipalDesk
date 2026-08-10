@@ -51,7 +51,23 @@ if [[ "$install_ready" != "true" ]]; then
 fi
 
 adb logcat -c
-adb shell monkey -p pk.principaldesk.app -c android.intent.category.LAUNCHER 1
+
+# Android's monkey command can return a non-zero shell status even after it
+# successfully injects the requested launcher event. Treat the event evidence as
+# the dispatch result, then keep the stricter PID, stability, and crash checks
+# below as the actual app-health gate.
+set +e
+launch_output="$(
+  adb shell monkey -p pk.principaldesk.app -c android.intent.category.LAUNCHER 1 2>&1
+)"
+launch_status=$?
+set -e
+printf '%s\n' "$launch_output"
+
+if ! grep -Eq 'Events injected: [1-9][0-9]*' <<<"$launch_output"; then
+  echo "Android did not inject the PrincipalDesk launcher event (status $launch_status)." >&2
+  exit 1
+fi
 
 pid=""
 for _ in {1..30}; do
