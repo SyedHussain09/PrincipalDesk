@@ -16,6 +16,22 @@ const edgeHttp = readFileSync(
   new URL("../supabase/functions/_shared/http.ts", import.meta.url),
   "utf8"
 );
+const exportReportFunction = readFileSync(
+  new URL("../supabase/functions/export-report/index.ts", import.meta.url),
+  "utf8"
+);
+const inviteOwnerFunction = readFileSync(
+  new URL("../supabase/functions/invite-tenant-owner/index.ts", import.meta.url),
+  "utf8"
+);
+const selfServiceRepository = readFileSync(
+  new URL("../packages/data/src/repositories/selfService.ts", import.meta.url),
+  "utf8"
+);
+const operationsRepository = readFileSync(
+  new URL("../packages/data/src/repositories/operations.ts", import.meta.url),
+  "utf8"
+);
 
 const failures = [];
 const tables = new Map();
@@ -89,11 +105,50 @@ const requiredEvidence = [
     /Tenant A principal cannot read Tenant B by direct ID/i
   ],
   ["RPC isolation test", /Cross-tenant payroll Edge\/RPC path is rejected/i],
-  ["Storage isolation test", /Tenant B Storage prefix is not authorized/i]
+  ["Storage isolation test", /Tenant B Storage prefix is not authorized/i],
+  ["auditable tenant lifecycle RPC", /update_platform_tenant_status/],
+  ["durable tenant settings RPC", /update_tenant_workspace_settings/],
+  ["self-service leave RPC", /submit_leave_request/],
+  ["tenant-local leave business date", /business_date\s*:=\s*pg_catalog\.timezone/],
+  ["payroll payment evidence RPC", /record_payroll_payment/],
+  ["capability-aware report job RPC", /create_report_export_job/]
 ];
 for (const [label, pattern] of requiredEvidence) {
   const corpus = label.includes("test") ? tests : sql;
   if (!pattern.test(corpus)) failures.push(`missing ${label}`);
+}
+
+for (const [label, pattern] of [
+  ["private signed report URL", /createSignedUrl\(storagePath/],
+  ["caller-RLS report query", /rowsForReport\(\s*userClient/],
+  ["CSV formula neutralization", /\^\\s\*\[=\+\\-@\\t\\r\]/],
+  [
+    "business-timezone report date",
+    /function currentDateInTimezone[\s\S]*Intl\.DateTimeFormat\("en(?:-CA)?",\s*\{[\s\S]*timeZone:\s*timezone[\s\S]*formatToParts\(new Date\(\)\)[\s\S]*query\s*=\s*query\.eq\("local_date",\s*businessDate\)/
+  ]
+]) {
+  if (!pattern.test(exportReportFunction)) failures.push(`missing ${label}`);
+}
+
+for (const [label, pattern] of [
+  ["existing owner lookup", /findUserByEmail/],
+  ["existing owner recovery resend", /resetPasswordForEmail/],
+  ["new owner rollback", /userWasCreated[\s\S]*deleteUser/]
+]) {
+  if (!pattern.test(inviteOwnerFunction)) failures.push(`missing ${label}`);
+}
+
+const selfServiceStaffFilters = selfServiceRepository.match(
+  /\.eq\("staff_id", profile\.staffId\)/g
+);
+if ((selfServiceStaffFilters?.length ?? 0) < 5) {
+  failures.push("self-service reads are not consistently restricted to the authenticated staff id");
+}
+const legacySelfServiceStaffFilters = operationsRepository.match(
+  /\.eq\("staff_id", profile\.staffId\)/g
+);
+if ((legacySelfServiceStaffFilters?.length ?? 0) < 3) {
+  failures.push("self-service snapshot queries are not restricted to the authenticated staff id");
 }
 
 for (const requiredHeader of [

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { invokeAuthenticatedEdgeFunction, type EdgeFunctionRuntimeConfig } from "../edgeFunctions";
+import { fetchSelfServiceProfile } from "./selfService";
 
 export const operationsModuleKeys = [
   "attendance",
@@ -629,23 +630,28 @@ export async function fetchSelfServiceSnapshot(
   client: SupabaseClient,
   tenantId: string
 ): Promise<OperationsSnapshot> {
+  const profile = await fetchSelfServiceProfile(client, tenantId);
   const [attendanceResponse, leaveResponse, payrollResponse] = await Promise.all([
     client
       .from("attendance_days")
       .select("id,local_date,status,first_check_in,last_check_out")
       .eq("tenant_id", tenantId)
+      .eq("staff_id", profile.staffId)
       .order("local_date", { ascending: false })
       .limit(31),
     client
       .from("leave_requests")
       .select("id,starts_on,ends_on,state,reason")
       .eq("tenant_id", tenantId)
+      .eq("staff_id", profile.staffId)
+      .is("archived_at", null)
       .order("created_at", { ascending: false })
       .limit(20),
     client
       .from("payroll_items")
       .select("id,net_paisa,payment_state")
       .eq("tenant_id", tenantId)
+      .eq("staff_id", profile.staffId)
       .order("created_at", { ascending: false })
       .limit(12)
   ]);
@@ -857,17 +863,53 @@ export async function reviewAttentionItem(
 export async function requestReportExport(
   client: SupabaseClient,
   tenantId: string,
-  reportKey: string,
-  format: "csv" | "xlsx" | "pdf",
-  runtime: EdgeFunctionRuntimeConfig
-): Promise<void> {
-  await invokeAuthenticatedEdgeFunction(client, runtime, "export-report", {
+  reportKey: ReportExportKey,
+  format: "csv",
+  runtime: EdgeFunctionRuntimeConfig,
+  filters: ReportExportFilters = {}
+): Promise<ReportExportResult> {
+  const response = await invokeAuthenticatedEdgeFunction(client, runtime, "export-report", {
     tenantId,
     reportKey,
     format,
-    filters: {}
+    filters
   });
+  return reportExportResponseSchema.parse(response).export;
 }
+
+const reportExportResultSchema = z.object({
+  id: z.string(),
+  state: z.literal("ready"),
+  downloadUrl: z.url(),
+  expiresAt: z.string(),
+  filename: z.string(),
+  rowCount: z.number().int().nonnegative(),
+  format: z.literal("csv")
+});
+
+const reportExportResponseSchema = z.object({ export: reportExportResultSchema });
+
+export type ReportExportResult = z.infer<typeof reportExportResultSchema>;
+
+export type ReportExportKey =
+  | "daily_attendance"
+  | "monthly_attendance"
+  | "late_departure"
+  | "absence"
+  | "missing_punch"
+  | "leave"
+  | "payroll_summary"
+  | "payroll_detail"
+  | "adjustment_ledger"
+  | "payment_status"
+  | "contract_history"
+  | "audit";
+
+export type ReportExportFilters = {
+  branchId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+};
 
 const notificationSchema = z.object({
   id: z.string(),
@@ -892,4 +934,20 @@ export async function fetchUnreadNotifications(
     .limit(10);
   check(error, "notification_inbox");
   return z.array(notificationSchema).parse(data);
+}
+
+export async function markNotificationRead(
+  client: SupabaseClient,
+  tenantId: string,
+  notificationId: string
+): Promise<void> {
+  const { data, error } = await client
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("tenant_id", tenantId)
+    .eq("id", notificationId)
+    .select("id")
+    .maybeSingle();
+  check(error, "notification_read");
+  if (!data) throw new Error("notification_read:not_found");
 }

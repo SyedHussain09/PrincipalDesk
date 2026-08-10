@@ -8,11 +8,26 @@ import { StaffStatusList } from "../../features/today/StaffStatusList";
 import { SummaryStrip } from "../../features/today/SummaryStrip";
 import { TodayHeader } from "../../features/today/TodayHeader";
 import { useTodayWorkspace } from "../../features/today/useTodayWorkspace";
+import { useAuth } from "../../app/providers/AuthProvider";
+import { useWorkspace } from "../../app/providers/WorkspaceProvider";
 
 export default function TodayPage() {
   const today = useTodayWorkspace();
+  const { context, pilotMode } = useAuth();
+  const { hasCapability } = useWorkspace();
   if (today.isLoading) return <LoadingScreen />;
   if (today.isError || !today.data) return <ErrorState onRetry={() => void today.refetch()} />;
+
+  const tenantWideScope = pilotMode || (context?.memberships[0]?.branchIds.length ?? 0) === 0;
+  const canManagePeople = hasCapability("staff.manage") && hasCapability("contracts.manage");
+  const canCaptureAttendance =
+    hasCapability("attendance.capture") || hasCapability("attendance.correct");
+  const canReviewAttendance = hasCapability("attendance.correct");
+  const canReviewLeave = hasCapability("leave.review");
+  const canViewPayroll = tenantWideScope && hasCapability("payroll.read");
+  const visibleAttention = today.data.attention.filter((item) =>
+    item.kind === "leave_begins_today" ? canReviewLeave : canReviewAttendance
+  );
 
   return (
     <main className="workspace-main today-page">
@@ -22,17 +37,29 @@ export default function TodayPage() {
       />
       <SummaryStrip summary={today.data.summary} />
       <PrincipalCommandDeck
-        attentionCount={today.data.attention.length}
+        attentionCount={visibleAttention.length}
+        canAddPerson={canManagePeople}
+        canCaptureAttendance={canCaptureAttendance}
+        canReviewAttention={canReviewAttendance || canReviewLeave}
+        canViewPayroll={canViewPayroll}
         payroll={today.data.payroll}
         summary={today.data.summary}
       />
       <div className="today-layout">
         <div className="today-primary">
-          <AttentionCard items={today.data.attention} />
-          <StaffStatusList staff={today.data.staff} />
-          <PayrollReadinessCard payroll={today.data.payroll} />
+          <AttentionCard
+            canDecide={canReviewAttendance || canReviewLeave}
+            items={visibleAttention}
+          />
+          <StaffStatusList canOpenProfiles={hasCapability("staff.read")} staff={today.data.staff} />
+          {canViewPayroll ? <PayrollReadinessCard payroll={today.data.payroll} /> : null}
         </div>
-        <AttentionPanel attention={today.data.attention} summary={today.data.summary} />
+        <AttentionPanel
+          attention={visibleAttention}
+          canReviewAttendance={canReviewAttendance}
+          canReviewLeave={canReviewLeave}
+          summary={today.data.summary}
+        />
       </div>
     </main>
   );

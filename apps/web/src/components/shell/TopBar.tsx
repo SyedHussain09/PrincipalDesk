@@ -1,10 +1,12 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   Building2,
+  CalendarDays,
   Check,
   ChevronDown,
+  FileBarChart,
   Languages,
   LogOut,
   Settings2,
@@ -16,14 +18,31 @@ import { useTranslation } from "react-i18next";
 import { StatusBadge } from "@nizamhq/ui";
 import { changeLocale } from "@nizamhq/localization";
 import type { ProductLocale } from "@nizamhq/config";
-import { fetchUnreadNotifications, type InboxNotification } from "@nizamhq/data";
+import {
+  fetchUnreadNotifications,
+  markNotificationRead,
+  type InboxNotification
+} from "@nizamhq/data";
 import { useAuth } from "../../app/providers/AuthProvider";
 import { useWorkspace } from "../../app/providers/WorkspaceProvider";
+import type { AppConnectionState } from "../../features/attendance/useOfflineAttendanceSync";
 import { BrandMark } from "../BrandMark";
 
-export function TopBar() {
+const connectionPresentation: Record<
+  AppConnectionState,
+  { label: string; tone: "positive" | "warning" | "danger" | "neutral" }
+> = {
+  pilot: { label: "Local pilot", tone: "neutral" },
+  online: { label: "Online", tone: "positive" },
+  syncing: { label: "Syncing", tone: "warning" },
+  offline: { label: "Offline", tone: "danger" },
+  "sync-error": { label: "Sync needs attention", tone: "danger" }
+};
+
+export function TopBar({ connectionState }: { connectionState: AppConnectionState }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { context, signOut, pilotMode, supabase } = useAuth();
   const { branches, branchId, hasCapability, setBranchId, tenantName, tenantId } = useWorkspace();
   const branchName =
@@ -65,6 +84,30 @@ export function TopBar() {
     }
   });
   const notifications = pilotMode ? pilotNotifications : (notificationsQuery.data ?? []);
+  const notificationQueryKey = ["notifications", tenantId] as const;
+  const markRead = useMutation({
+    mutationFn: async (notificationId: string) => {
+      if (pilotMode || !supabase || !tenantId) return;
+      await markNotificationRead(supabase, tenantId, notificationId);
+    },
+    onMutate: async (notificationId) => {
+      if (pilotMode) return undefined;
+      await queryClient.cancelQueries({ queryKey: notificationQueryKey });
+      const previous = queryClient.getQueryData<InboxNotification[]>(notificationQueryKey);
+      queryClient.setQueryData<InboxNotification[]>(notificationQueryKey, (current) =>
+        current?.filter((notification) => notification.id !== notificationId)
+      );
+      return previous;
+    },
+    onError: (_error, _notificationId, previous) => {
+      if (previous) queryClient.setQueryData(notificationQueryKey, previous);
+    },
+    onSettled: () => {
+      if (!pilotMode) void queryClient.invalidateQueries({ queryKey: notificationQueryKey });
+    }
+  });
+  const connection = connectionPresentation[connectionState];
+  const hasTenantWorkspace = (context?.memberships.length ?? 0) > 0;
 
   return (
     <header className="top-bar">
@@ -100,8 +143,8 @@ export function TopBar() {
       </div>
 
       <div className="top-bar__actions">
-        <StatusBadge tone={pilotMode ? "neutral" : "positive"} dot>
-          {pilotMode ? "Local pilot" : t("common.live")}
+        <StatusBadge tone={connection.tone} dot>
+          {connection.label}
         </StatusBadge>
 
         <DropdownMenu.Root>
@@ -133,7 +176,10 @@ export function TopBar() {
                   <DropdownMenu.Item
                     className="menu-item notification-item"
                     key={notification.id}
-                    onSelect={() => navigate(notification.action_url ?? "/app/today")}
+                    onSelect={() => {
+                      if (!pilotMode) markRead.mutate(notification.id);
+                      void navigate(notification.action_url ?? "/app/today");
+                    }}
                   >
                     <span>
                       <strong>{notification.title}</strong>
@@ -180,14 +226,28 @@ export function TopBar() {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content className="menu-content" align="end" sideOffset={8}>
-              <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/me/profile")}>
-                <UserRound size={16} aria-hidden="true" />
-                Profile
-              </DropdownMenu.Item>
+              {hasTenantWorkspace ? (
+                <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/me/profile")}>
+                  <UserRound size={16} aria-hidden="true" />
+                  Profile
+                </DropdownMenu.Item>
+              ) : null}
               <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/me/security")}>
                 <ShieldCheck size={16} aria-hidden="true" />
                 Account security
               </DropdownMenu.Item>
+              {hasCapability("policy.manage") ? (
+                <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/app/calendar")}>
+                  <CalendarDays size={16} aria-hidden="true" />
+                  Calendar and policy
+                </DropdownMenu.Item>
+              ) : null}
+              {hasCapability("reports.export") ? (
+                <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/app/reports")}>
+                  <FileBarChart size={16} aria-hidden="true" />
+                  Reports
+                </DropdownMenu.Item>
+              ) : null}
               {hasCapability("tenant.settings.manage") ? (
                 <DropdownMenu.Item className="menu-item" onSelect={() => navigate("/app/settings")}>
                   <Settings2 size={16} aria-hidden="true" />

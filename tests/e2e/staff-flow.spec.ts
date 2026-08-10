@@ -5,9 +5,9 @@ test("staff self-service correction never exposes management decisions", async (
   await page.getByRole("button", { name: "Open local guided pilot" }).click();
   await page.goto("/me/requests");
 
-  await expect(page.getByRole("heading", { name: "My records" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My requests" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve with evidence" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Request correction" }).click();
+  await page.getByRole("button", { name: "New correction" }).click();
   await page.getByLabel("Requested time").fill("2026-07-30T16:00");
   await page.getByLabel("Explanation").fill("The reception register confirms my checkout.");
   await page.getByRole("button", { name: "Submit request" }).click();

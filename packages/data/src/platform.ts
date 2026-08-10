@@ -104,6 +104,41 @@ export type InviteTenantOwnerInput = {
   email: string;
 };
 
+export type InviteTenantOwnerResult = {
+  userId: string;
+  delivery: "invite" | "recovery";
+};
+
+export type TenantNotificationPreferences = {
+  attendance: boolean;
+  leave: boolean;
+  payroll: boolean;
+};
+
+export type TenantWorkspaceSettings = {
+  tenantId: string;
+  version: number;
+  timezone: string;
+  locale: string;
+  attendanceDayCloseTime: string;
+  payrollDay: number;
+  enabledLocales: string[];
+  dateFormat: "dd MMM yyyy" | "dd-MM-yyyy" | "yyyy-MM-dd";
+  supportEmail: string | null;
+  notificationPreferences: TenantNotificationPreferences;
+  updatedAt: string;
+};
+
+export type UpdateTenantWorkspaceSettingsInput = Omit<
+  TenantWorkspaceSettings,
+  "tenantId" | "version" | "updatedAt" | "notificationPreferences"
+> & {
+  tenantId: string;
+  expectedVersion: number;
+  notificationPreferences: TenantNotificationPreferences;
+  reason: string;
+};
+
 const tenantSchema = z.object({
   id: z.string(),
   display_name: z.string(),
@@ -155,11 +190,56 @@ const paymentSchema = z.object({
   state: z.enum(["recorded", "verified", "reversed"])
 });
 
+const notificationPreferencesSchema = z
+  .object({
+    attendance: z.boolean().default(true),
+    leave: z.boolean().default(true),
+    payroll: z.boolean().default(false)
+  })
+  .default({ attendance: true, leave: true, payroll: false });
+
+const workspaceSettingsSchema = z.object({
+  tenant_id: z.string(),
+  version: z.number().int().positive(),
+  attendance_day_close_time: z.string(),
+  payroll_day: z.number().int().min(1).max(28),
+  enabled_locales: z.array(z.string()),
+  date_format: z.enum(["dd MMM yyyy", "dd-MM-yyyy", "yyyy-MM-dd"]),
+  support_email: z.string().nullable(),
+  settings: z.record(z.string(), z.unknown()),
+  updated_at: z.string()
+});
+
+const tenantLocaleSchema = z.object({ timezone: z.string(), locale: z.string() });
+
+function mapWorkspaceSettings(value: unknown, tenantValue: unknown): TenantWorkspaceSettings {
+  const row = workspaceSettingsSchema.parse(value);
+  const tenant = tenantLocaleSchema.parse(tenantValue);
+  const preferences = notificationPreferencesSchema.parse(row.settings["notificationPreferences"]);
+  return {
+    tenantId: row.tenant_id,
+    version: row.version,
+    timezone: tenant.timezone,
+    locale: tenant.locale,
+    attendanceDayCloseTime: row.attendance_day_close_time,
+    payrollDay: row.payroll_day,
+    enabledLocales: row.enabled_locales,
+    dateFormat: row.date_format,
+    supportEmail: row.support_email,
+    notificationPreferences: preferences,
+    updatedAt: row.updated_at
+  };
+}
+
 function ensure(
   error: { code?: string; message?: string } | null,
   operation: string
 ): asserts error is null {
-  if (error) throw new Error(`${operation}:${error.code ?? "query_failed"}`);
+  if (error) {
+    throw new Error(
+      `${operation}:${error.code ?? "query_failed"}:${error.message ?? "request_failed"}`
+    );
+  }
 }
 
 export async function fetchPlatformCommercialSnapshot(
@@ -290,11 +370,61 @@ export async function fetchPlatformCommercialSnapshot(
 
 export async function updatePlatformTenantStatus(
   client: SupabaseClient,
-  tenantId: string,
-  status: Exclude<TenantCommercialState, "archived">
+  input: {
+    tenantId: string;
+    expectedStatus: TenantCommercialState;
+    nextStatus: TenantCommercialState;
+    reason: string;
+  }
 ): Promise<void> {
-  const { error } = await client.from("tenants").update({ status }).eq("id", tenantId);
+  const { error } = await client.rpc("update_platform_tenant_status", {
+    p_tenant_id: input.tenantId,
+    p_expected_status: input.expectedStatus,
+    p_next_status: input.nextStatus,
+    p_reason: input.reason
+  });
   ensure(error, "platform_tenant_status");
+}
+
+export async function fetchTenantWorkspaceSettings(
+  client: SupabaseClient,
+  tenantId: string
+): Promise<TenantWorkspaceSettings> {
+  const [settingsResponse, tenantResponse] = await Promise.all([
+    client
+      .from("tenant_settings")
+      .select(
+        "tenant_id,version,attendance_day_close_time,payroll_day,enabled_locales,date_format,support_email,settings,updated_at"
+      )
+      .eq("tenant_id", tenantId)
+      .is("archived_at", null)
+      .single(),
+    client.from("tenants").select("timezone,locale").eq("id", tenantId).single()
+  ]);
+  ensure(settingsResponse.error, "tenant_workspace_settings");
+  ensure(tenantResponse.error, "tenant_workspace_tenant");
+  return mapWorkspaceSettings(settingsResponse.data, tenantResponse.data);
+}
+
+export async function updateTenantWorkspaceSettings(
+  client: SupabaseClient,
+  input: UpdateTenantWorkspaceSettingsInput
+): Promise<TenantWorkspaceSettings> {
+  const { data, error } = await client.rpc("update_tenant_workspace_settings", {
+    p_tenant_id: input.tenantId,
+    p_expected_version: input.expectedVersion,
+    p_timezone: input.timezone,
+    p_locale: input.locale,
+    p_attendance_day_close_time: input.attendanceDayCloseTime,
+    p_payroll_day: input.payrollDay,
+    p_enabled_locales: input.enabledLocales,
+    p_date_format: input.dateFormat,
+    p_support_email: input.supportEmail?.trim() || null,
+    p_notification_preferences: input.notificationPreferences,
+    p_reason: input.reason
+  });
+  ensure(error, "tenant_workspace_settings_update");
+  return mapWorkspaceSettings(data, { timezone: input.timezone, locale: input.locale });
 }
 
 export async function updatePlatformSubscriptionState(
@@ -360,9 +490,9 @@ export async function invitePlatformTenantOwner(
   client: SupabaseClient,
   input: InviteTenantOwnerInput,
   runtime: EdgeFunctionRuntimeConfig
-): Promise<string> {
+): Promise<InviteTenantOwnerResult> {
   const data = await invokeAuthenticatedEdgeFunction(client, runtime, "invite-tenant-owner", input);
-  return z.object({ userId: z.string() }).parse(data).userId;
+  return z.object({ userId: z.string(), delivery: z.enum(["invite", "recovery"]) }).parse(data);
 }
 
 export function getPilotPlatformCommercialSnapshot(): PlatformCommercialSnapshot {

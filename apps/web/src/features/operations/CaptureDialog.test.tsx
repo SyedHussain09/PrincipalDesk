@@ -9,6 +9,7 @@ describe("CaptureDialog", () => {
     render(
       <CaptureDialog
         busy={false}
+        canAddStaff
         onAddStaff={onAddStaff}
         onOpenChange={() => undefined}
         onSubmit={() => Promise.resolve()}
@@ -21,6 +22,23 @@ describe("CaptureDialog", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add staff member" }));
     expect(onAddStaff).toHaveBeenCalledOnce();
+  });
+
+  it("does not offer staff creation without people-management access", () => {
+    render(
+      <CaptureDialog
+        busy={false}
+        canAddStaff={false}
+        onAddStaff={() => undefined}
+        onOpenChange={() => undefined}
+        onSubmit={() => Promise.resolve()}
+        open
+        staff={[]}
+      />
+    );
+
+    expect(screen.queryByRole("button", { name: "Add staff member" })).not.toBeInTheDocument();
+    expect(screen.getByText(/authorized people manager/i)).toBeInTheDocument();
   });
 
   it("preselects the first staff member and current local time", () => {
