@@ -1,6 +1,6 @@
 [package]
 name = "nizamhq"
-version = "1.0.0"
+version = "1.0.1"
 description = "PrincipalDesk managed desktop and mobile shell"
 authors = ["PrincipalDesk"]
 license = "Proprietary"

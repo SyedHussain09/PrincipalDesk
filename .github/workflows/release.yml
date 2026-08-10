@@ -6,7 +6,7 @@ on:
       version:
         description: Semver release version
         required: true
-        default: 1.0.0
+        default: 1.0.1
       publish_android:
         description: Publish the verified Android release and activate the public manifest
         required: true

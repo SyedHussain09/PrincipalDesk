@@ -4,7 +4,13 @@ import { useTranslation } from "react-i18next";
 import type { AttentionItem } from "@nizamhq/domain";
 import { Button, StatusBadge } from "@nizamhq/ui";
 
-export function AttentionCard({ items }: { items: AttentionItem[] }) {
+export function AttentionCard({
+  canDecide,
+  items
+}: {
+  canDecide: boolean;
+  items: AttentionItem[];
+}) {
   const { t } = useTranslation();
   const primary = items[0];
 
@@ -49,7 +55,7 @@ export function AttentionCard({ items }: { items: AttentionItem[] }) {
         </div>
         <Button asChild>
           <Link to={`/app/exceptions/${primary.id}`}>
-            {t("common.review")}
+            {canDecide ? t("common.review") : "View case"}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </Button>

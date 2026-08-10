@@ -63,7 +63,7 @@ select throws_ok(
     '70000000-0000-4000-8000-000000000002'
   )$$,
   '42501',
-  'not authorized to prepare payroll',
+  'tenant_wide_payroll_required',
   'Cross-tenant payroll Edge/RPC path is rejected'
 );
 select throws_ok(
@@ -77,7 +77,7 @@ select throws_ok(
     'cross-tenant-test-000001'
   )$$,
   '42501',
-  'not authorized to capture attendance',
+  'attendance_branch_not_authorized',
   'Cross-tenant attendance Edge/RPC path is rejected'
 );
 select ok(

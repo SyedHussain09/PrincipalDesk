@@ -3,20 +3,14 @@ import {
   BellRing,
   Building2,
   CalendarClock,
-  Check,
   ChevronRight,
-  CircleDollarSign,
   Download,
-  FileBarChart2,
   FileCheck2,
   Landmark,
   LockKeyhole,
   MailCheck,
-  ReceiptText,
-  ShieldCheck,
   SlidersHorizontal,
-  UsersRound,
-  WalletCards
+  UsersRound
 } from "lucide-react";
 import { Button, StatusBadge } from "@nizamhq/ui";
 import type { OperationsModuleKey, OperationsRecord } from "@nizamhq/data";
@@ -30,7 +24,6 @@ type ModuleViewPanelProps = {
   onNotice: (message: string) => void;
   onSelect: (record: OperationsRecord) => void;
   onRunSimulator: () => void;
-  onExport: () => void;
 };
 
 export function ModuleViewPanel({
@@ -41,13 +34,8 @@ export function ModuleViewPanel({
   selected,
   onNotice,
   onSelect,
-  onRunSimulator,
-  onExport
+  onRunSimulator
 }: ModuleViewPanelProps) {
-  const [proposalState, setProposalState] = useState<"proposed" | "approved" | "rejected">(
-    "proposed"
-  );
-  const [julyPaid, setJulyPaid] = useState(false);
   const [primaryBranch, setPrimaryBranch] = useState(records[0]?.id ?? "");
   const [notificationPreferences, setNotificationPreferences] = useState({
     attendance: true,
@@ -121,159 +109,6 @@ export function ModuleViewPanel({
               </StatusBadge>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  if (module === "payroll" && view === "adjustments") {
-    return (
-      <section className="module-workspace">
-        <div className="module-workspace__heading">
-          <span className="icon-frame">
-            <CircleDollarSign size={19} />
-          </span>
-          <div>
-            <span className="eyebrow">Human authorization required</span>
-            <h2>Payroll adjustment proposal</h2>
-            <p>The system explains an amount; an authorized person decides it.</p>
-          </div>
-          <StatusBadge tone={proposalState === "approved" ? "positive" : "warning"}>
-            {proposalState}
-          </StatusBadge>
-        </div>
-        <div className="proposal-review">
-          <div className="proposal-review__amount">
-            <small>Proposed deduction</small>
-            <strong>PKR 3,850</strong>
-            <span>Falak Iftikhar · One unresolved attendance day</span>
-          </div>
-          <dl>
-            <div>
-              <dt>Policy</dt>
-              <dd>Working-day rate</dd>
-            </div>
-            <div>
-              <dt>Evidence</dt>
-              <dd>Missing check-in · 30 Jul</dd>
-            </div>
-            <div>
-              <dt>Effect</dt>
-              <dd>Not applied until approval</dd>
-            </div>
-          </dl>
-          <div className="module-action-stack">
-            <Button
-              disabled={proposalState !== "proposed"}
-              onClick={() => {
-                setProposalState("approved");
-                onNotice("Adjustment approved with its policy and attendance evidence retained.");
-              }}
-            >
-              <Check size={16} /> Approve proposal
-            </Button>
-            <Button
-              disabled={proposalState !== "proposed"}
-              onClick={() => {
-                setProposalState("rejected");
-                onNotice("Adjustment rejected. The payroll amount remains unchanged.");
-              }}
-              variant="secondary"
-            >
-              Reject proposal
-            </Button>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  if (module === "payroll" && view === "payments") {
-    return (
-      <section className="module-workspace">
-        <div className="module-workspace__heading">
-          <span className="icon-frame">
-            <WalletCards size={19} />
-          </span>
-          <div>
-            <span className="eyebrow">Payment register</span>
-            <h2>Record settlement evidence</h2>
-            <p>PrincipalDesk records payments; it never moves money.</p>
-          </div>
-        </div>
-        <div className="payment-register">
-          <div>
-            <ReceiptText size={18} />
-            <span>
-              <strong>July 2026</strong>
-              <small>PKR 2,484,000 · 24 payslips</small>
-            </span>
-            <StatusBadge tone={julyPaid ? "positive" : "warning"}>
-              {julyPaid ? "paid" : "awaiting payment"}
-            </StatusBadge>
-            <Button
-              disabled={julyPaid}
-              onClick={() => {
-                setJulyPaid(true);
-                onNotice("July payment reference recorded. No money was transferred.");
-              }}
-              size="compact"
-              variant="secondary"
-            >
-              {julyPaid ? "Recorded" : "Mark paid"}
-            </Button>
-          </div>
-          <div>
-            <ReceiptText size={18} />
-            <span>
-              <strong>June 2026</strong>
-              <small>Paid 01 Jul · Bank reference retained</small>
-            </span>
-            <StatusBadge tone="positive">paid</StatusBadge>
-            <Button
-              onClick={() => onNotice("June payment evidence is ready for a private export.")}
-              size="compact"
-              variant="quiet"
-            >
-              View evidence
-            </Button>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  if (module === "governance" && pathname === "/app/reports") {
-    const reports = [
-      ["Daily attendance", "Live staff status and exceptions"],
-      ["Payroll variance", "Gross, proposal and net evidence"],
-      ["Leave register", "Requests, balances and decisions"]
-    ];
-    return (
-      <section className="module-workspace">
-        <div className="module-workspace__heading">
-          <span className="icon-frame">
-            <FileBarChart2 size={19} />
-          </span>
-          <div>
-            <span className="eyebrow">Private report catalogue</span>
-            <h2>Operational exports</h2>
-            <p>Generated files are private, time-limited and recorded in the audit trail.</p>
-          </div>
-        </div>
-        <div className="report-card-grid">
-          {reports.map(([name, description]) => (
-            <article key={name}>
-              <FileBarChart2 size={18} />
-              <div>
-                <strong>{name}</strong>
-                <p>{description}</p>
-              </div>
-              <Button onClick={onExport} size="compact" variant="secondary">
-                <Download size={15} /> Export CSV
-              </Button>
-            </article>
           ))}
         </div>
       </section>
@@ -499,38 +334,6 @@ export function ModuleViewPanel({
           >
             <Download size={16} /> Download statement
           </Button>
-        </div>
-      </section>
-    );
-  }
-
-  if (pathname === "/me/profile") {
-    return (
-      <section className="module-workspace">
-        <div className="module-workspace__heading">
-          <span className="icon-frame">
-            <ShieldCheck size={19} />
-          </span>
-          <div>
-            <span className="eyebrow">Own profile</span>
-            <h2>Arooj Fatima</h2>
-            <p>Principal · Horizon Learning Network</p>
-          </div>
-          <StatusBadge tone="positive">verified</StatusBadge>
-        </div>
-        <div className="profile-summary">
-          <div>
-            <small>Work email</small>
-            <strong>principal@principaldesk.local</strong>
-          </div>
-          <div>
-            <small>Default branch</small>
-            <strong>Arooj Campus</strong>
-          </div>
-          <div>
-            <small>Locale</small>
-            <strong>English · Urdu available</strong>
-          </div>
         </div>
       </section>
     );

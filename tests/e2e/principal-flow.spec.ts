@@ -24,7 +24,7 @@ test("principal reviews attendance and generates payroll evidence", async ({ pag
   ).toBeVisible();
 
   await page.goto("/app/audit");
-  await expect(page.getByRole("heading", { name: "Reports and audit" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Audit activity" })).toBeVisible();
 });
 
 test("principal can add, update and safely offboard people", async ({ page }) => {

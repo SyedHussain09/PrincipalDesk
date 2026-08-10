@@ -21,7 +21,13 @@ function StatusIcon({ status }: { status: AttendanceStatus }) {
   return <AlertCircle size={15} aria-hidden="true" />;
 }
 
-export function StaffStatusList({ staff }: { staff: StaffTodayStatus[] }) {
+export function StaffStatusList({
+  canOpenProfiles,
+  staff
+}: {
+  canOpenProfiles: boolean;
+  staff: StaffTodayStatus[];
+}) {
   const { t, i18n } = useTranslation();
   const formatTime = (time: string | null) =>
     time
@@ -52,41 +58,52 @@ export function StaffStatusList({ staff }: { staff: StaffTodayStatus[] }) {
           <span role="columnheader">Exceptions</span>
           <span aria-hidden="true" />
         </div>
-        {staff.slice(0, 7).map((person) => (
-          <Link className="staff-row" key={person.id} role="row" to={`/app/people/${person.id}`}>
-            <span className="staff-person" role="cell">
-              <Avatar name={person.fullName} />
-              <span>
-                <strong>{person.fullName}</strong>
-                <small>
-                  {person.roleLabel} · {person.staffCode}
-                </small>
-              </span>
-            </span>
-            <span role="cell">
-              <StatusBadge tone={statusTone(person.status)}>
-                <StatusIcon status={person.status} />
-                {t(`status.${person.status}`)}
-              </StatusBadge>
-            </span>
-            <span className="staff-time" role="cell">
-              {formatTime(person.firstCheckIn)}
-            </span>
-            <span role="cell">
-              {person.exceptionCount > 0 ? (
-                <span className="exception-count">
-                  <AlertCircle size={15} aria-hidden="true" />
-                  {person.exceptionCount}
+        {staff.slice(0, 7).map((person) => {
+          const content = (
+            <>
+              <span className="staff-person" role="cell">
+                <Avatar name={person.fullName} />
+                <span>
+                  <strong>{person.fullName}</strong>
+                  <small>
+                    {person.roleLabel} · {person.staffCode}
+                  </small>
                 </span>
-              ) : (
-                <span className="quiet-dash">None</span>
-              )}
-            </span>
-            <span className="row-arrow" role="cell">
-              <ArrowRight size={16} aria-hidden="true" />
-            </span>
-          </Link>
-        ))}
+              </span>
+              <span role="cell">
+                <StatusBadge tone={statusTone(person.status)}>
+                  <StatusIcon status={person.status} />
+                  {t(`status.${person.status}`)}
+                </StatusBadge>
+              </span>
+              <span className="staff-time" role="cell">
+                {formatTime(person.firstCheckIn)}
+              </span>
+              <span role="cell">
+                {person.exceptionCount > 0 ? (
+                  <span className="exception-count">
+                    <AlertCircle size={15} aria-hidden="true" />
+                    {person.exceptionCount}
+                  </span>
+                ) : (
+                  <span className="quiet-dash">None</span>
+                )}
+              </span>
+              <span className="row-arrow" role="cell">
+                {canOpenProfiles ? <ArrowRight size={16} aria-hidden="true" /> : null}
+              </span>
+            </>
+          );
+          return canOpenProfiles ? (
+            <Link className="staff-row" key={person.id} role="row" to={`/app/people/${person.id}`}>
+              {content}
+            </Link>
+          ) : (
+            <div className="staff-row" key={person.id} role="row">
+              {content}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

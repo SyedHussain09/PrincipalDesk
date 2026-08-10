@@ -17,11 +17,19 @@ function percentage(value: number, total: number) {
 export function PrincipalCommandDeck({
   summary,
   payroll,
-  attentionCount
+  attentionCount,
+  canAddPerson,
+  canCaptureAttendance,
+  canReviewAttention,
+  canViewPayroll
 }: {
   summary: TodaySummary;
   payroll: PayrollReadiness;
   attentionCount: number;
+  canAddPerson: boolean;
+  canCaptureAttendance: boolean;
+  canReviewAttention: boolean;
+  canViewPayroll: boolean;
 }) {
   const attendancePercent = percentage(summary.present, summary.expected);
   const payrollPercent = percentage(payroll.resolvedDays, payroll.totalDays);
@@ -62,62 +70,70 @@ export function PrincipalCommandDeck({
             {summary.present} of {summary.expected} verified
           </small>
         </div>
-        <div className="command-signal command-signal--brass">
-          <div>
-            <span>Payroll evidence</span>
-            <strong>{payrollPercent}%</strong>
+        {canViewPayroll ? (
+          <div className="command-signal command-signal--brass">
+            <div>
+              <span>Payroll evidence</span>
+              <strong>{payrollPercent}%</strong>
+            </div>
+            <span
+              aria-label={`${payrollPercent}% payroll evidence resolved`}
+              aria-valuemax={100}
+              aria-valuemin={0}
+              aria-valuenow={payrollPercent}
+              className="command-signal__track"
+              role="progressbar"
+            >
+              <span style={{ width: `${payrollPercent}%` }} />
+            </span>
+            <small>
+              {payroll.periodId
+                ? `${payroll.blockingCases} blocking case`
+                : "Set up the first payroll period"}
+            </small>
           </div>
-          <span
-            aria-label={`${payrollPercent}% payroll evidence resolved`}
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={payrollPercent}
-            className="command-signal__track"
-            role="progressbar"
-          >
-            <span style={{ width: `${payrollPercent}%` }} />
-          </span>
-          <small>
-            {payroll.periodId
-              ? `${payroll.blockingCases} blocking case`
-              : "Set up the first payroll period"}
-          </small>
-        </div>
+        ) : null}
       </div>
 
       <nav className="command-deck__actions" aria-label="Quick management actions">
-        <Link to="/app/people?compose=staff">
-          <UserRoundPlus size={17} aria-hidden="true" />
-          <span>
-            <strong>Add person</strong>
-            <small>Teacher or employee</small>
-          </span>
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
+        {canAddPerson ? (
+          <Link to="/app/people?compose=staff">
+            <UserRoundPlus size={17} aria-hidden="true" />
+            <span>
+              <strong>Add person</strong>
+              <small>Teacher or employee</small>
+            </span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        ) : null}
         <Link to="/app/attendance/live">
           <ClipboardCheck size={17} aria-hidden="true" />
           <span>
             <strong>Attendance</strong>
-            <small>Capture & verify</small>
+            <small>{canCaptureAttendance ? "Capture and verify" : "View live status"}</small>
           </span>
           <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
-        <Link to="/app/exceptions">
-          <UsersRound size={17} aria-hidden="true" />
-          <span>
-            <strong>{attentionCount} decisions</strong>
-            <small>Review priority</small>
-          </span>
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
-        <Link to={payrollDestination}>
-          <Landmark size={17} aria-hidden="true" />
-          <span>
-            <strong>Payroll</strong>
-            <small>Open readiness</small>
-          </span>
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
+        {canReviewAttention ? (
+          <Link to="/app/exceptions">
+            <UsersRound size={17} aria-hidden="true" />
+            <span>
+              <strong>{attentionCount} decisions</strong>
+              <small>Review priority</small>
+            </span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        ) : null}
+        {canViewPayroll ? (
+          <Link to={payrollDestination}>
+            <Landmark size={17} aria-hidden="true" />
+            <span>
+              <strong>Payroll</strong>
+              <small>Open readiness</small>
+            </span>
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        ) : null}
       </nav>
     </section>
   );

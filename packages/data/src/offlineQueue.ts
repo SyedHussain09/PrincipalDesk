@@ -1,20 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Dexie, { type EntityTable } from "dexie";
+import {
+  drainAttendanceEventQueue,
+  retryableAttendanceQueueStates,
+  type AttendanceQueueStore,
+  type QueuedAttendanceEvent
+} from "./offlineQueueCore";
 import { submitAttendanceCapture } from "./repositories/operations";
 
-export type QueuedAttendanceEvent = {
-  id?: number;
-  tenantId: string;
-  branchId: string;
-  staffId: string;
-  eventType: "check_in" | "check_out";
-  occurredAt: string;
-  idempotencyKey: string;
-  state: "queued" | "syncing" | "failed";
-  attemptCount: number;
-  lastError: string | null;
-  createdAt: string;
-};
+export type { QueuedAttendanceEvent } from "./offlineQueueCore";
 
 class NizamOfflineDatabase extends Dexie {
   attendanceEvents!: EntityTable<QueuedAttendanceEvent, "id">;
@@ -50,44 +44,41 @@ export async function queueAttendanceEvent(
 }
 
 export async function countQueuedAttendanceEvents(): Promise<number> {
-  return getDatabase().attendanceEvents.where("state").anyOf(["queued", "failed"]).count();
+  return getDatabase()
+    .attendanceEvents.where("state")
+    .anyOf([...retryableAttendanceQueueStates])
+    .count();
 }
 
 export async function syncQueuedAttendanceEvents(
   client: SupabaseClient
 ): Promise<{ synced: number; failed: number }> {
-  const queue = await getDatabase()
-    .attendanceEvents.where("state")
-    .anyOf(["queued", "failed"])
-    .sortBy("createdAt");
-  let synced = 0;
-  let failed = 0;
-  for (const event of queue) {
-    if (event.id === undefined) continue;
-    await getDatabase().attendanceEvents.update(event.id, {
-      state: "syncing",
-      attemptCount: event.attemptCount + 1
-    });
-    try {
-      await submitAttendanceCapture(client, {
-        tenantId: event.tenantId,
-        branchId: event.branchId,
-        staffId: event.staffId,
-        eventType: event.eventType,
-        occurredAt: event.occurredAt,
-        idempotencyKey: event.idempotencyKey,
-        source: "offline_sync",
-        offlineCreatedAt: event.createdAt
-      });
-      await getDatabase().attendanceEvents.delete(event.id);
-      synced += 1;
-    } catch (error) {
-      await getDatabase().attendanceEvents.update(event.id, {
-        state: "failed",
-        lastError: error instanceof Error ? error.message : "offline_sync_failed"
-      });
-      failed += 1;
+  const table = getDatabase().attendanceEvents;
+  const store: AttendanceQueueStore = {
+    async listByStates(states) {
+      return table
+        .where("state")
+        .anyOf([...states])
+        .sortBy("createdAt");
+    },
+    async update(id, changes) {
+      await table.update(id, changes);
+    },
+    async delete(id) {
+      await table.delete(id);
     }
-  }
-  return { synced, failed };
+  };
+
+  return drainAttendanceEventQueue(store, async (event) => {
+    await submitAttendanceCapture(client, {
+      tenantId: event.tenantId,
+      branchId: event.branchId,
+      staffId: event.staffId,
+      eventType: event.eventType,
+      occurredAt: event.occurredAt,
+      idempotencyKey: event.idempotencyKey,
+      source: "offline_sync",
+      offlineCreatedAt: event.createdAt
+    });
+  });
 }

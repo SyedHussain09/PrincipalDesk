@@ -25,6 +25,7 @@ export function CaptureDialog({
   open,
   staff,
   busy,
+  canAddStaff = false,
   onOpenChange,
   onSubmit,
   onAddStaff
@@ -32,6 +33,7 @@ export function CaptureDialog({
   open: boolean;
   staff: OperationsRecord[];
   busy: boolean;
+  canAddStaff?: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: CaptureValues) => Promise<void>;
   onAddStaff: () => void;
@@ -96,9 +98,13 @@ export function CaptureDialog({
                     Cancel
                   </Button>
                 </Dialog.Close>
-                <Button onClick={onAddStaff} type="button">
-                  Add staff member
-                </Button>
+                {canAddStaff ? (
+                  <Button onClick={onAddStaff} type="button">
+                    Add staff member
+                  </Button>
+                ) : (
+                  <p>An authorized people manager must add the first staff member.</p>
+                )}
               </div>
             </div>
           ) : (

@@ -27,6 +27,7 @@ import {
   updatePlatformSubscriptionState,
   updatePlatformTenantStatus,
   type CreatePlatformTenantInput,
+  type InviteTenantOwnerResult,
   type InviteTenantOwnerInput,
   type ManualPaymentInput,
   type PlatformCommercialSnapshot,
@@ -44,13 +45,20 @@ type PlatformAction =
   | {
       kind: "tenant";
       id: string;
+      expectedStatus: TenantCommercialState;
       status: Exclude<TenantCommercialState, "archived">;
+      reason: string;
     }
   | { kind: "subscription"; id: string; state: SubscriptionState }
   | { kind: "payment"; input: ManualPaymentInput }
   | { kind: "plan"; input: UpdatePlatformPlanInput }
   | { kind: "invite"; input: InviteTenantOwnerInput }
   | { kind: "create-tenant"; input: CreatePlatformTenantInput };
+
+type PlatformNotice = {
+  message: string;
+  tone: "success" | "error";
+};
 
 const planModuleOptions = [
   ["attendance", "Attendance"],
@@ -71,10 +79,14 @@ const platformTabs = [
 ] as const;
 
 function addBillingPeriod(date: string, interval: "month" | "year"): string {
-  const next = new Date(`${date}T12:00:00`);
-  if (interval === "month") next.setMonth(next.getMonth() + 1);
-  else next.setFullYear(next.getFullYear() + 1);
-  return next.toISOString().slice(0, 10);
+  const [year, month, day] = date.split("-").map(Number);
+  if (!year || !month || !day) return date;
+  const targetMonth = interval === "month" ? month : month - 1;
+  const targetYear = interval === "month" ? year : year + 1;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay)))
+    .toISOString()
+    .slice(0, 10);
 }
 
 function toneForState(state: string): "positive" | "warning" | "danger" | "neutral" | "info" {
@@ -103,10 +115,10 @@ function invitationFailureNotice(error: unknown): string {
     return `Your administrator session has expired. Sign in again, then resend.${reference}`;
   }
   if (error.code === "owner_invitation_failed") {
-    return `Supabase could not deliver this invitation. Check whether the address already has an account, then retry.${reference}`;
+    return `Supabase could not deliver a fresh secure link. Verify the email address and SMTP delivery, then retry.${reference}`;
   }
   if (error.code === "owner_access_setup_failed") {
-    return `The invitation was rolled back because tenant access could not be prepared safely. Do not use an email from this attempt.${reference}`;
+    return `Tenant access could not be prepared safely. No new account was retained; an existing account may still receive a harmless recovery email.${reference}`;
   }
   if (error.code === "edge_function_unreachable") {
     return "The invitation service could not be reached. Check the connection and try again.";
@@ -121,7 +133,7 @@ export default function PlatformPage() {
   const queryClient = useQueryClient();
   const { pilotMode, supabase } = useAuth();
   const [pilotSnapshot, setPilotSnapshot] = useState(getPilotPlatformCommercialSnapshot);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<PlatformNotice | null>(null);
   const [showCreateTenant, setShowCreateTenant] = useState(false);
   const [paymentSubscriptionId, setPaymentSubscriptionId] = useState<string | null>(null);
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
@@ -138,14 +150,19 @@ export default function PlatformPage() {
   const snapshot = pilotMode ? pilotSnapshot : query.data;
 
   const mutation = useMutation({
-    mutationFn: async (action: PlatformAction) => {
+    mutationFn: async (action: PlatformAction): Promise<InviteTenantOwnerResult | null> => {
       if (pilotMode) {
         setPilotSnapshot((current) => applyPilotAction(current, action));
-        return;
+        return null;
       }
       if (!supabase) throw new Error("platform_not_configured");
       if (action.kind === "tenant") {
-        await updatePlatformTenantStatus(supabase, action.id, action.status);
+        await updatePlatformTenantStatus(supabase, {
+          tenantId: action.id,
+          expectedStatus: action.expectedStatus,
+          nextStatus: action.status,
+          reason: action.reason
+        });
       } else if (action.kind === "subscription") {
         await updatePlatformSubscriptionState(supabase, action.id, action.state);
       } else if (action.kind === "payment") {
@@ -153,12 +170,13 @@ export default function PlatformPage() {
       } else if (action.kind === "plan") {
         await updatePlatformPlan(supabase, action.input);
       } else if (action.kind === "invite") {
-        await invitePlatformTenantOwner(supabase, action.input, runtimeConfig.supabase);
+        return invitePlatformTenantOwner(supabase, action.input, runtimeConfig.supabase);
       } else {
         await createPlatformTenant(supabase, action.input);
       }
+      return null;
     },
-    onSuccess: async (_, action) => {
+    onSuccess: async (result, action) => {
       if (!pilotMode) await queryClient.invalidateQueries({ queryKey: ["platform-commercial"] });
       const message =
         action.kind === "payment"
@@ -168,9 +186,15 @@ export default function PlatformPage() {
             : action.kind === "plan"
               ? "Private plan limits and modules updated."
               : action.kind === "invite"
-                ? "Invitation email accepted for delivery. Ask the owner to check Inbox and Spam."
-                : "Commercial status updated.";
-      setNotice(message);
+                ? result?.delivery === "recovery"
+                  ? "A fresh secure recovery link was sent to the existing owner account. Ask the owner to check Inbox and Spam."
+                  : "A secure activation invitation was sent. Ask the owner to check Inbox and Spam."
+                : action.kind === "subscription"
+                  ? `Subscription status changed to ${action.state.replaceAll("_", " ")}.`
+                  : action.status === "restricted"
+                    ? "Organization access restricted. Existing records remain preserved."
+                    : "Organization access restored.";
+      setNotice({ message, tone: "success" });
       if (action.kind === "payment") setPaymentSubscriptionId(null);
       if (action.kind === "create-tenant") setShowCreateTenant(false);
       if (action.kind === "plan") setEditingPlanId(null);
@@ -178,10 +202,22 @@ export default function PlatformPage() {
     },
     onError: (error, action) => {
       if (action.kind === "invite") {
-        setNotice(invitationFailureNotice(error));
+        setNotice({ message: invitationFailureNotice(error), tone: "error" });
         return;
       }
-      setNotice("The change could not be saved. No status was changed.");
+      setNotice({
+        message:
+          action.kind === "payment"
+            ? "Payment was not verified and the renewal date was not changed."
+            : action.kind === "create-tenant"
+              ? "The organization was not created. No onboarding workspace was added."
+              : action.kind === "plan"
+                ? "The private plan was not updated. Existing limits remain active."
+                : action.kind === "subscription"
+                  ? "The subscription status was not changed. Refresh before retrying."
+                  : "Organization access was not changed. Refresh before retrying.",
+        tone: "error"
+      });
     }
   });
 
@@ -208,7 +244,7 @@ export default function PlatformPage() {
     const days =
       (new Date(subscription.renewsOn).getTime() - new Date(snapshot.updatedAt).getTime()) /
       86_400_000;
-    return days <= 30;
+    return days >= 0 && days <= 30;
   }).length;
   const selectedTenant = snapshot.tenants.find((tenant) => tenant.id === selectedTenantId) ?? null;
   const activePlans = snapshot.plans.filter((plan) => plan.isActive);
@@ -258,8 +294,11 @@ export default function PlatformPage() {
       </nav>
 
       {notice ? (
-        <div className="operations-notice" role="status">
-          <span>{notice}</span>
+        <div
+          className={`operations-notice operations-notice--${notice.tone}`}
+          role={notice.tone === "error" ? "alert" : "status"}
+        >
+          <span>{notice.message}</span>
           <button aria-label="Dismiss" onClick={() => setNotice(null)} type="button">
             <X aria-hidden="true" size={16} />
           </button>
@@ -313,7 +352,18 @@ export default function PlatformPage() {
           busy={mutation.isPending}
           onInvite={setInviteTenantId}
           onOpen={(id) => navigate(`/platform/tenants/${id}`)}
-          onStatus={(id, status) => mutation.mutate({ kind: "tenant", id, status })}
+          onStatus={(id, status, expectedStatus) =>
+            mutation.mutate({
+              kind: "tenant",
+              id,
+              expectedStatus,
+              status,
+              reason:
+                status === "restricted"
+                  ? "Platform owner restricted customer access"
+                  : "Platform owner restored customer access"
+            })
+          }
           selected={selectedTenant}
           snapshot={snapshot}
         />
@@ -338,7 +388,9 @@ export default function PlatformPage() {
         />
       ) : null}
 
-      {section === "plans" ? <PlanWorkspace onEdit={setEditingPlanId} snapshot={snapshot} /> : null}
+      {section === "plans" ? (
+        <PlanWorkspace busy={mutation.isPending} onEdit={setEditingPlanId} snapshot={snapshot} />
+      ) : null}
       {section === "support" ? <SupportWorkspace snapshot={snapshot} /> : null}
       {section === "health" ? <HealthWorkspace /> : null}
 
@@ -365,7 +417,11 @@ function TenantWorkspace({
   busy: boolean;
   onInvite: (id: string) => void;
   onOpen: (id: string) => void;
-  onStatus: (id: string, status: Exclude<TenantCommercialState, "archived">) => void;
+  onStatus: (
+    id: string,
+    status: Exclude<TenantCommercialState, "archived">,
+    expectedStatus: TenantCommercialState
+  ) => void;
   selected: PlatformCommercialSnapshot["tenants"][number] | null;
   snapshot: PlatformCommercialSnapshot;
 }) {
@@ -413,17 +469,26 @@ function TenantWorkspace({
                 </div>
               </dl>
               <div className="tenant-card__actions">
-                <Button onClick={() => onInvite(tenant.id)} size="compact" variant="quiet">
+                <Button
+                  disabled={busy}
+                  onClick={() => onInvite(tenant.id)}
+                  size="compact"
+                  variant="quiet"
+                >
                   <MailPlus aria-hidden="true" size={15} />
                   Invite owner
                 </Button>
                 <Button onClick={() => onOpen(tenant.id)} size="compact" variant="secondary">
-                  Manage
+                  View summary
                 </Button>
                 <Button
                   disabled={busy}
                   onClick={() =>
-                    onStatus(tenant.id, tenant.status === "restricted" ? "active" : "restricted")
+                    onStatus(
+                      tenant.id,
+                      tenant.status === "restricted" ? "active" : "restricted",
+                      tenant.status
+                    )
                   }
                   size="compact"
                   variant={tenant.status === "restricted" ? "primary" : "quiet"}
@@ -560,7 +625,7 @@ function SubscriptionWorkspace({
                 )
               )}
             </select>
-            <Button onClick={() => onOpenPayment(subscription.id)} size="compact">
+            <Button disabled={busy} onClick={() => onOpenPayment(subscription.id)} size="compact">
               Record payment
             </Button>
           </article>
@@ -589,9 +654,11 @@ function SubscriptionWorkspace({
 }
 
 function PlanWorkspace({
+  busy,
   onEdit,
   snapshot
 }: {
+  busy: boolean;
   onEdit: (id: string) => void;
   snapshot: PlatformCommercialSnapshot;
 }) {
@@ -648,7 +715,12 @@ function PlanWorkspace({
                 <span key={module}>{module}</span>
               ))}
             </div>
-            <Button onClick={() => onEdit(plan.id)} size="compact" variant="secondary">
+            <Button
+              disabled={busy}
+              onClick={() => onEdit(plan.id)}
+              size="compact"
+              variant="secondary"
+            >
               Edit limits and modules
             </Button>
           </article>
@@ -858,13 +930,13 @@ function HealthWorkspace() {
     ["Browser source privacy", "ready", "Production source maps are disabled"],
     [
       "Encrypted backups",
-      productionRuntime ? "active" : "required",
-      "Database, Auth and Storage export with isolated restore verification"
+      productionRuntime ? "configured" : "required",
+      "Scheduled database, Auth and Storage export; verify the latest restore drill separately"
     ],
     [
       "Monitoring",
-      productionRuntime ? "active" : "required",
-      "Public site, authentication health and production incident alerts"
+      productionRuntime ? "configured" : "required",
+      "Production checks and incident alerts are configured; inspect current alerts separately"
     ],
     [
       "Public policies",
@@ -898,7 +970,11 @@ function HealthWorkspace() {
               <strong>{name}</strong>
               <small>{detail}</small>
             </div>
-            <StatusBadge tone={state === "required" ? "warning" : "positive"}>{state}</StatusBadge>
+            <StatusBadge
+              tone={state === "required" ? "warning" : state === "configured" ? "info" : "positive"}
+            >
+              {state}
+            </StatusBadge>
           </article>
         ))}
       </div>

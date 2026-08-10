@@ -5,12 +5,18 @@ import type { OperationsModuleKey, WorkspaceSetupState } from "@nizamhq/data";
 export function WorkspaceLaunchpad({
   module,
   state,
+  canAddStaff,
+  canGeneratePayroll,
+  canRecordAttendance,
   onAddStaff,
   onRecordAttendance,
   onGeneratePayroll
 }: {
   module: OperationsModuleKey;
   state: WorkspaceSetupState;
+  canAddStaff: boolean;
+  canGeneratePayroll: boolean;
+  canRecordAttendance: boolean;
   onAddStaff: () => void;
   onRecordAttendance: () => void;
   onGeneratePayroll: () => void;
@@ -33,10 +39,25 @@ export function WorkspaceLaunchpad({
   if (completed === steps.length) return null;
 
   const action = !staffReady
-    ? { label: "Add first staff member", icon: UserRoundPlus, onClick: onAddStaff }
+    ? {
+        label: "Add first staff member",
+        icon: UserRoundPlus,
+        onClick: onAddStaff,
+        allowed: canAddStaff
+      }
     : module === "payroll"
-      ? { label: "Generate payroll draft", icon: Landmark, onClick: onGeneratePayroll }
-      : { label: "Record first attendance", icon: ClipboardCheck, onClick: onRecordAttendance };
+      ? {
+          label: "Generate payroll draft",
+          icon: Landmark,
+          onClick: onGeneratePayroll,
+          allowed: canGeneratePayroll
+        }
+      : {
+          label: "Record first attendance",
+          icon: ClipboardCheck,
+          onClick: onRecordAttendance,
+          allowed: canRecordAttendance
+        };
   const ActionIcon = action.icon;
 
   return (
@@ -48,9 +69,14 @@ export function WorkspaceLaunchpad({
           PrincipalDesk has prepared the secure foundation. Complete the remaining step, then use
           attendance and payroll with live customer data.
         </p>
-        <Button onClick={action.onClick}>
+        <Button disabled={!action.allowed} onClick={action.onClick}>
           <ActionIcon size={16} /> {action.label}
         </Button>
+        {!action.allowed ? (
+          <small>
+            Your role can view launch progress, but an authorized manager must complete this step.
+          </small>
+        ) : null}
       </div>
       <div className="workspace-launchpad__progress">
         <div>

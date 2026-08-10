@@ -18,7 +18,7 @@ env:
   PRODUCTION_URL: https://principaldesk.netlify.app
   VITE_SUPABASE_URL: https://ofvzygmyzxtugapvreij.supabase.co
   VITE_APP_ENV: production
-  VITE_APP_VERSION: 1.0.0
+  VITE_APP_VERSION: 1.0.1
   VITE_DEMO_MODE: "false"
   VITE_PUBLIC_SITE_URL: https://principaldesk.netlify.app
   SUPABASE_PROJECT_REF: ofvzygmyzxtugapvreij
@@ -28,7 +28,7 @@ jobs:
   deploy:
     name: Deploy verified main commit
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main')
@@ -84,6 +84,34 @@ jobs:
           test "$OWNER_PERMISSION_CATALOGUE_COMPLETE" = "t"
           TENANTS_WITHOUT_BRANCHES="$(psql "$DB_URL" -Atc "select count(*) from public.tenants t where t.archived_at is null and not exists (select 1 from public.branches b where b.tenant_id = t.id and b.archived_at is null)")"
           test "$TENANTS_WITHOUT_BRANCHES" = "0"
+
+      - name: Deploy verified Supabase Edge Functions
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          supabase secrets set \
+            ALLOWED_ORIGIN="$PRODUCTION_URL" \
+            PUBLIC_SITE_URL="$PRODUCTION_URL" \
+            --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy export-report --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy invite-tenant-owner --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions list --project-ref "$SUPABASE_PROJECT_REF" >/dev/null
+
+          for function_name in export-report invite-tenant-owner; do
+            RESPONSE="$RUNNER_TEMP/$function_name-smoke.json"
+            STATUS="$(curl --silent --show-error \
+              --output "$RESPONSE" \
+              --write-out '%{http_code}' \
+              --request POST \
+              --header 'Content-Type: application/json' \
+              --data '{}' \
+              "$VITE_SUPABASE_URL/functions/v1/$function_name")"
+            test "$STATUS" = "401"
+            test "$(jq -r '.error // empty' "$RESPONSE")" = "authentication_required"
+          done
 
       - name: Build the protected production bundle
         env:
