@@ -236,7 +236,11 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_6
-          disable-animations: true
+          # The action's animation command can race ADB after a slow cold boot and
+          # fail before our install/launch assertions run. The smoke script below
+          # performs its own boot-readiness checks and does not require animations
+          # to be disabled.
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash scripts/android-emulator-smoke.sh "$RUNNER_TEMP/principaldesk-android" "$RUNNER_TEMP"
 
