@@ -300,7 +300,10 @@ function formatEvidenceValue(label: string, value: string): string {
 }
 
 function isUnlinkedSelfServiceError(error: unknown): boolean {
-  return error instanceof Error && error.message.includes("self_service_profile");
+  if (!(error instanceof Error)) return false;
+  return /^self_service_profile:(42501|P0002):self_service_profile_(required|not_found)\b/.test(
+    error.message
+  );
 }
 
 function workflowTone(status: string): OperationsRecord["tone"] {
