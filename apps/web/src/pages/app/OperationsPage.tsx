@@ -286,6 +286,26 @@ function localDateTimeToIso(value: string): string {
   return date.toISOString();
 }
 
+function formatEvidenceValue(label: string, value: string): string {
+  if (!["First in", "Last out"].includes(label) || value === "Not recorded") return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString([], {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function isUnlinkedSelfServiceError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return /^self_service_profile:(42501|P0002):self_service_profile_(required|not_found)\b/.test(
+    error.message
+  );
+}
+
 function workflowTone(status: string): OperationsRecord["tone"] {
   if (["approved", "paid", "present", "active", "verified"].includes(status)) return "positive";
   if (["rejected", "missing_check_in", "missing_check_out", "failed"].includes(status))
@@ -324,7 +344,13 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
   const [pilotPersonalRecords, setPilotPersonalRecords] = useState<OperationsRecord[]>([]);
   const [notice, setNotice] = useState<OperationsNotice | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const queryKey = ["operations", module, tenantId, branchId];
+  const queryKey = [
+    "operations",
+    module,
+    isSelfService ? pathname : "workspace",
+    tenantId,
+    branchId
+  ];
   const view = new URLSearchParams(search).get("view");
   const showNotice = (message: string, tone: OperationsNotice["tone"] = "success") =>
     setNotice({ message, tone });
@@ -387,6 +413,9 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
               : getPilotOperationsSnapshot(module)
         );
       if (!supabase || !tenantId) throw new Error("workspace_not_ready");
+      if (isSelfService && pathname === "/me/profile") {
+        return Promise.resolve({ metrics: [], records: [], updatedAt: new Date().toISOString() });
+      }
       if (isSelfService) return fetchSelfServiceSnapshot(supabase, tenantId);
       return fetchOperationsSnapshot(supabase, module, tenantId, branchId);
     }
@@ -422,9 +451,14 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
   const selfProfileQuery = useQuery({
     queryKey: ["self-service-profile", tenantId],
     enabled: Boolean(isSelfService && !pilotMode && supabase && tenantId),
-    queryFn: () => {
+    queryFn: async () => {
       if (!supabase || !tenantId) throw new Error("workspace_not_ready");
-      return fetchSelfServiceProfile(supabase, tenantId);
+      try {
+        return await fetchSelfServiceProfile(supabase, tenantId);
+      } catch (error) {
+        if (isUnlinkedSelfServiceError(error)) return null;
+        throw error;
+      }
     }
   });
 
@@ -1060,8 +1094,14 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       status: entry.status,
       tone: workflowTone(entry.status),
       metadata: [
-        { label: "First in", value: entry.firstCheckIn ?? "Not recorded" },
-        { label: "Last out", value: entry.lastCheckOut ?? "Not recorded" },
+        {
+          label: "First in",
+          value: formatEvidenceValue("First in", entry.firstCheckIn ?? "Not recorded")
+        },
+        {
+          label: "Last out",
+          value: formatEvidenceValue("Last out", entry.lastCheckOut ?? "Not recorded")
+        },
         { label: "Worked", value: `${entry.workedMinutes} minutes` },
         { label: "Late", value: `${entry.lateMinutes} minutes` }
       ]
@@ -1352,9 +1392,10 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
     },
     "/me/profile": {
       ...presentation,
-      eyebrow: "Staff self-service",
+      eyebrow: "Account and access",
       title: "My profile",
-      description: "Verified identity, campus, designation, and organization assignment.",
+      description:
+        "Signed-in identity, access role, campus scope, and staff assignment when linked.",
       action: "",
       tabs: selfTabs
     }
@@ -1474,6 +1515,43 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
 
   if (snapshotQuery.isPending) return <LoadingScreen />;
   if (snapshotQuery.isError || !snapshot) {
+    if (isSelfService && isUnlinkedSelfServiceError(snapshotQuery.error)) {
+      return (
+        <main className="workspace-main operations-page">
+          <header className="operations-header">
+            <div className="operations-title">
+              <span className="operations-title__icon">
+                <Icon size={23} aria-hidden="true" />
+              </span>
+              <div>
+                <span className="eyebrow">Staff self-service</span>
+                <h1>Staff access is not linked</h1>
+                <p>
+                  This signed-in account can manage the organization, but it is not connected to a
+                  staff record. Personal attendance, leave, and payslips stay unavailable until an
+                  administrator links the account to the correct person.
+                </p>
+              </div>
+            </div>
+          </header>
+          <section className="module-workspace operations-data-state" role="status">
+            <strong>Your management workspace is still fully available</strong>
+            <p>
+              Return to Today for principal controls, or open your account profile to confirm the
+              organization and access role assigned to this login.
+            </p>
+            <div className="self-service-form__actions">
+              <Button asChild>
+                <Link to="/app/today">Return to Today</Link>
+              </Button>
+              <Button asChild variant="secondary">
+                <Link to="/me/profile">View account profile</Link>
+              </Button>
+            </div>
+          </section>
+        </main>
+      );
+    }
     return (
       <main className="workspace-main">
         <ErrorState onRetry={() => void snapshotQuery.refetch()} />
@@ -1855,7 +1933,7 @@ function RecordInspector({
         {record.metadata.map((item) => (
           <div key={item.label}>
             <dt>{item.label}</dt>
-            <dd>{item.value}</dd>
+            <dd>{formatEvidenceValue(item.label, item.value)}</dd>
           </div>
         ))}
       </dl>
