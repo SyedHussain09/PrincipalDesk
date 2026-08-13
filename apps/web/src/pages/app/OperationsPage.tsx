@@ -1391,7 +1391,8 @@ export default function OperationsPage({ module }: { module: OperationsModuleKey
       ...presentation,
       eyebrow: "Account and access",
       title: "My profile",
-      description: "Signed-in identity, access role, campus scope, and staff assignment when linked.",
+      description:
+        "Signed-in identity, access role, campus scope, and staff assignment when linked.",
       action: "",
       tabs: selfTabs
     }
