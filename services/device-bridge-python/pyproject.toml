@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling==1.31.0"]
+requires = ["hatchling==1.32.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -20,9 +20,9 @@ dependencies = [
 dev = [
   "pytest==9.1.1",
   "pytest-cov==7.1.0",
-  "ruff==0.16.0"
+  "ruff==0.16.2"
 ]
-packaging = ["pyinstaller==6.21.0"]
+packaging = ["pyinstaller==6.22.0"]
 
 [project.scripts]
 principaldesk-device-bridge = "nizamhq_device_bridge.cli:main"
