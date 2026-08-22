@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hookform/resolvers": "5.7.1",
+    "@hookform/resolvers": "5.9.1",
     "@nizamhq/config": "workspace:*",
     "@nizamhq/data": "workspace:*",
     "@nizamhq/domain": "workspace:*",
@@ -20,10 +20,10 @@
     "@nizamhq/ui": "workspace:*",
     "@radix-ui/react-dialog": "1.1.23",
     "@radix-ui/react-dropdown-menu": "2.1.24",
-    "@supabase/supabase-js": "2.112.1",
+    "@supabase/supabase-js": "2.112.3",
     "@tanstack/react-query": "5.101.4",
     "@tanstack/react-table": "8.21.3",
-    "dexie": "4.4.4",
+    "dexie": "4.4.5",
     "lucide-react": "0.577.0",
     "qrcode.react": "^4.2.0",
     "react": "19.2.8",
@@ -34,7 +34,7 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.12.1",
+    "@axe-core/playwright": "4.13.0",
     "@playwright/test": "1.62.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",
