@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@nizamhq/domain": "workspace:*",
-    "@supabase/supabase-js": "2.112.1",
-    "dexie": "4.4.4",
+    "@supabase/supabase-js": "2.112.4",
+    "dexie": "4.4.5",
     "zod": "4.4.3"
   },
   "devDependencies": {
