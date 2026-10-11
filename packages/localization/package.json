@@ -13,10 +13,10 @@
   "dependencies": {
     "@nizamhq/config": "workspace:*",
     "i18next": "25.10.10",
-    "react-i18next": "17.0.11"
+    "react-i18next": "17.0.16"
   },
   "devDependencies": {
     "typescript": "5.9.3",
-    "vitest": "4.1.10"
+    "vitest": "4.1.11"
   }
 }
