@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@nizamhq/config": "workspace:*",
-    "i18next": "25.10.10",
+    "i18next": "26.3.4",
     "react-i18next": "17.0.11"
   },
   "devDependencies": {
